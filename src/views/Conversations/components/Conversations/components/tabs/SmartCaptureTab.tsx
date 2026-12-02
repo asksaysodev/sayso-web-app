@@ -5,6 +5,7 @@ import { LPMAMA_CONFIG, CAPTURE_DISPLAY_ORDER } from '../../constants/lpmama';
 import useUpdateSmartCaptures from '../../hooks/useUpdateSmartCaptures';
 import LpmamaCard from '../LpmamaCard';
 import CrmResyncModal from '../CrmResyncModal';
+import '../../styles/ConversationPending.css';
 
 interface Props {
     conversation: ConversationItem;
@@ -27,6 +28,30 @@ export default function SmartCaptureTab({ conversation, canEdit }: Props) {
         }
         if (crm_lead_id) setResyncOpen(true);
     };
+
+    // SAYSO-718: notes appear only after the post-call review has checked them.
+    if (conversation.smart_capture_status === 'reviewing') {
+        return (
+            <div className="conv-sc-reviewing" aria-busy="true">
+                <div className="conversation-pending-wrapper conv-sc-reviewing-note">
+                    <div className="loader" />
+                    <div className="conversation-pending-text">Analyzing conversation details...</div>
+                </div>
+                <div className="conv-sc-grid">
+                    {CAPTURE_DISPLAY_ORDER.map(key => (
+                        <div key={key} className="conv-sc-card conv-sc-card--skeleton">
+                            <div className="conv-sc-head">
+                                <span className="conv-sc-badge">{fieldByKey[key].letter}</span>
+                                <span className="conv-sc-label">{fieldByKey[key].label}</span>
+                            </div>
+                            <div className="conv-sc-skeleton-line" />
+                            <div className="conv-sc-skeleton-line conv-sc-skeleton-line--short" />
+                        </div>
+                    ))}
+                </div>
+            </div>
+        );
+    }
 
     return (
         <>

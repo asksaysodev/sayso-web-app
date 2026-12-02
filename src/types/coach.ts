@@ -65,6 +65,12 @@ export interface ConversationItem {
   insights: ConversationInsight[];
   pulse: ConversationPulse[];
   smart_captures: ConversationSmartCapture[];
+  /**
+   * SAYSO-718: 'reviewing' while the post-call review checks the Smart Capture notes (smart_captures
+   * is empty meanwhile); a conversation_updated event brings 'ready' and the reviewed notes. Absent
+   * on older servers = ready.
+   */
+  smart_capture_status?: 'reviewing' | 'ready';
   owner?: ConversationOwner | null;
 }
 

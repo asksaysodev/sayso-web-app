@@ -112,6 +112,7 @@ export default function ConversationCollapsibleItem({ conversation, isOpen, isOw
                         smartCaptures={conversation.smart_captures ?? []}
                         pulse={pulse}
                         appointmentBooked={conversation.appointment_booked}
+                        reviewing={conversation.smart_capture_status === 'reviewing'}
                     />
                 </div>
 

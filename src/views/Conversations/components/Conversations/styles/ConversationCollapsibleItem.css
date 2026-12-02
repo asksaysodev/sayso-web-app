@@ -469,6 +469,33 @@
     text-transform: uppercase;
 }
 
+/* SAYSO-718: while the post-call review checks the notes */
+.conv-sc-reviewing-note {
+    padding: var(--space-16) var(--space-16) 0;
+}
+
+.conv-sc-card--skeleton {
+    opacity: 0.6;
+}
+
+.conv-sc-skeleton-line {
+    height: 14px;
+    border-radius: 4px;
+    background: linear-gradient(90deg, #f5f5f5 0%, #fafafa 50%, #f5f5f5 100%);
+    background-size: 200% 100%;
+    animation: shimmer 2s ease-in-out infinite;
+}
+
+.conv-sc-skeleton-line--short {
+    width: 60%;
+}
+
+.conv-signals-item--pending {
+    background: linear-gradient(90deg, #f5f5f5 0%, #fafafa 50%, #f5f5f5 100%);
+    background-size: 200% 100%;
+    animation: shimmer 2s ease-in-out infinite;
+}
+
 .conv-sc-val {
     font-size: var(--text-h3-size);
     line-height: var(--text-h3-line);

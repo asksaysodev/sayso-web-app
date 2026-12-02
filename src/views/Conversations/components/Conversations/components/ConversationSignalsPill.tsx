@@ -9,9 +9,11 @@ interface Props {
     smartCaptures: ConversationSmartCapture[];
     pulse: ConversationPulse[];
     appointmentBooked: boolean | null;
+    /** SAYSO-718: the post-call review is still checking Smart Capture and the appointment. */
+    reviewing?: boolean;
 }
 
-export default function ConversationSignalsPill({ smartCaptures, pulse, appointmentBooked }: Props) {
+export default function ConversationSignalsPill({ smartCaptures, pulse, appointmentBooked, reviewing = false }: Props) {
     const capturedTopics = new Set(smartCaptures.map(sc => sc.topic));
     const hasPulse = pulse.length > 0;
     const hasAppointment = appointmentBooked === true;
@@ -26,14 +28,14 @@ export default function ConversationSignalsPill({ smartCaptures, pulse, appointm
                             {LPMAMA_CONFIG.map((field) => (
                                 <span
                                     key={field.key}
-                                    className={clsx('conv-signals-item', capturedTopics.has(field.key) && 'conv-signals-item--on')}
+                                    className={clsx('conv-signals-item', reviewing ? 'conv-signals-item--pending' : capturedTopics.has(field.key) && 'conv-signals-item--on')}
                                 >
                                     {field.letter}
                                 </span>
                             ))}
                         </div>
                     </TooltipTrigger>
-                    <TooltipContent>Smart Capture<TooltipArrow /></TooltipContent>
+                    <TooltipContent>{reviewing ? 'Analyzing conversation details...' : 'Smart Capture'}<TooltipArrow /></TooltipContent>
                 </Tooltip>
                 <div className="conv-signals-group">
                     <Tooltip>
@@ -49,12 +51,12 @@ export default function ConversationSignalsPill({ smartCaptures, pulse, appointm
                     </Tooltip>
                     <Tooltip>
                         <TooltipTrigger asChild>
-                            <span className={clsx('conv-signals-item', hasAppointment && 'conv-signals-item--on')}>
+                            <span className={clsx('conv-signals-item', reviewing ? 'conv-signals-item--pending' : hasAppointment && 'conv-signals-item--on')}>
                                 <PiCalendarCheck size={16} />
                             </span>
                         </TooltipTrigger>
                         <TooltipContent>
-                            {hasAppointment ? 'Appointment Booked' : 'No Appointment'}
+                            {reviewing ? 'Checking for appointments...' : hasAppointment ? 'Appointment Booked' : 'No Appointment'}
                             <TooltipArrow />
                         </TooltipContent>
                     </Tooltip>
