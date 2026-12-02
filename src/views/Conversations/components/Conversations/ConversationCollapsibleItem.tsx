@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import dayjs from 'dayjs';
-import { PiCaretDown } from 'react-icons/pi';
+import { PiCalendarCheck, PiCaretDown } from 'react-icons/pi';
+import { appointmentLabel } from './utils/appointmentLabel';
 import { Pencil, UserPlus } from 'lucide-react';
 import { ConversationItem } from '@/types/coach';
 import type { CrmLead } from '@/hooks/integrations/crm/types';
@@ -26,7 +27,7 @@ interface Props {
 }
 
 export default function ConversationCollapsibleItem({ conversation, isOpen, isOwn, onToggle }: Props) {
-    const [activeTab, setActiveTab] = useState<ConversationTab>('Cue');
+    const [activeTab, setActiveTab] = useState<ConversationTab>('Smart Capture');
     const { attachLead } = useAttachConversationLead();
     const { isConnected } = useCrmConnection();
 
@@ -35,6 +36,9 @@ export default function ConversationCollapsibleItem({ conversation, isOpen, isOw
     const date = dayjs(conversation.created_at).format('ddd, MMM DD');
 	const isPendingSummary = conversation.summary === 'Creating conversation summary';
     const ownerName = conversation.owner ? displayName(conversation.owner) : null;
+    const isReviewing = conversation.smart_capture_status === 'reviewing';
+    // The review may still change the appointment, so nothing shows until it's done.
+    const apptLabel = isReviewing ? null : appointmentLabel(conversation.appointments, conversation.appointment_booked);
     const canAssignLead = isOwn && isConnected;
     const hasLeadSection = canAssignLead || (!isOwn && !!conversation.crm_lead_name);
 
@@ -110,10 +114,14 @@ export default function ConversationCollapsibleItem({ conversation, isOpen, isOw
                 <div className="conv-meter-wrapper">
                     <ConversationSignalsPill
                         smartCaptures={conversation.smart_captures ?? []}
-                        pulse={pulse}
-                        appointmentBooked={conversation.appointment_booked}
-                        reviewing={conversation.smart_capture_status === 'reviewing'}
+                        reviewing={isReviewing}
                     />
+                    {apptLabel && (
+                        <span className="conv-appt">
+                            <PiCalendarCheck size={14} aria-hidden />
+                            {apptLabel}
+                        </span>
+                    )}
                 </div>
 
                 <span className="conv-toggle">

@@ -44,6 +44,22 @@ export interface ConversationSmartCapture {
   created_at: string;
 }
 
+/** SAYSO-712: one item of the post-call appointment list (removed items never reach the web-app). */
+export interface ConversationAppointment {
+  id: string;
+  type: string;
+  description: string | null;
+  /** YYYY-MM-DD in the call's local time; null when no day was agreed */
+  localDate: string | null;
+  /** HH:mm, 24-hour; null when no time was agreed */
+  localTime: string | null;
+  timeZone: string | null;
+  startsAtUtc: string | null;
+  precision: 'exact' | 'day' | 'vague' | string;
+  tentative: boolean;
+  calendarReady: boolean;
+}
+
 export interface ConversationOwner {
   accountId: string;
   name: string | null;
@@ -71,6 +87,8 @@ export interface ConversationItem {
    * on older servers = ready.
    */
   smart_capture_status?: 'reviewing' | 'ready';
+  /** SAYSO-712: post-call appointment list; null/absent = never extracted (older or legacy sessions). */
+  appointments?: ConversationAppointment[] | null;
   owner?: ConversationOwner | null;
 }
 

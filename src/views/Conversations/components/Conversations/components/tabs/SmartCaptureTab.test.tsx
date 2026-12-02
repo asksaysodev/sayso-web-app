@@ -18,9 +18,9 @@ const conversation = (fields: Partial<ConversationItem>): ConversationItem => ({
   ...fields,
 } as ConversationItem)
 
-test('reviewing: skeleton and "Analyzing conversation details", no notes, nothing editable', () => {
+test('reviewing: skeleton only, no notes, nothing editable', () => {
   render(<SmartCaptureTab conversation={conversation({ smart_capture_status: 'reviewing', smart_captures: [] })} canEdit />)
-  expect(screen.getByText('Analyzing conversation details...')).toBeTruthy()
+  expect(screen.getByLabelText('Loading Smart Capture')).toBeTruthy()
   expect(screen.queryByRole('button', { name: /edit/i })).toBeNull()
   expect(document.querySelectorAll('.conv-sc-card--skeleton').length).toBeGreaterThan(0)
 })
@@ -29,7 +29,7 @@ test('ready (or an older server without the field): the notes show', () => {
   for (const smart_capture_status of ['ready', undefined] as const) {
     render(<SmartCaptureTab conversation={conversation({ smart_capture_status })} canEdit />)
     expect(screen.getByText('$450k max')).toBeTruthy()
-    expect(screen.queryByText('Analyzing conversation details...')).toBeNull()
+    expect(screen.queryByLabelText('Loading Smart Capture')).toBeNull()
     cleanup()
   }
 })
