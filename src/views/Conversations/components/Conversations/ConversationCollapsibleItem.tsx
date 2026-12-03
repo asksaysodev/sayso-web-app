@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import dayjs from 'dayjs';
 import { PiCaretDown } from 'react-icons/pi';
+import AppointmentChip from './components/AppointmentChip';
 import { Pencil, UserPlus } from 'lucide-react';
 import { ConversationItem } from '@/types/coach';
 import type { CrmLead } from '@/hooks/integrations/crm/types';
@@ -26,15 +27,16 @@ interface Props {
 }
 
 export default function ConversationCollapsibleItem({ conversation, isOpen, isOwn, onToggle }: Props) {
-    const [activeTab, setActiveTab] = useState<ConversationTab>('Cue');
+    const [activeTab, setActiveTab] = useState<ConversationTab>('Smart Capture');
     const { attachLead } = useAttachConversationLead();
     const { isConnected } = useCrmConnection();
 
     const pulse = conversation.pulse ?? [];
     const time = dayjs(conversation.created_at).format('hh:mm a');
-    const date = dayjs(conversation.created_at).format('ddd, MMM DD');
+    const date = dayjs(conversation.created_at).isSame(dayjs(), 'day') ? 'Today' : dayjs(conversation.created_at).format('ddd, MMM DD');
 	const isPendingSummary = conversation.summary === 'Creating conversation summary';
     const ownerName = conversation.owner ? displayName(conversation.owner) : null;
+    const isReviewing = conversation.smart_capture_status === 'reviewing';
     const canAssignLead = isOwn && isConnected;
     const hasLeadSection = canAssignLead || (!isOwn && !!conversation.crm_lead_name);
 
@@ -110,9 +112,12 @@ export default function ConversationCollapsibleItem({ conversation, isOpen, isOw
                 <div className="conv-meter-wrapper">
                     <ConversationSignalsPill
                         smartCaptures={conversation.smart_captures ?? []}
-                        pulse={pulse}
-                        appointmentBooked={conversation.appointment_booked}
+                        reviewing={isReviewing}
                     />
+                    {/* The review may still change the appointment, so nothing shows until it's done. */}
+                    {!isReviewing && (
+                        <AppointmentChip appointments={conversation.appointments} appointmentBooked={conversation.appointment_booked} />
+                    )}
                 </div>
 
                 <span className="conv-toggle">

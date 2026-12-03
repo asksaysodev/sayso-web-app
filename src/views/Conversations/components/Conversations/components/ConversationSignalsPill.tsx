@@ -1,65 +1,49 @@
 import clsx from 'clsx';
-import { PiCalendarCheck, PiMapPin } from 'react-icons/pi';
-import type { ConversationSmartCapture, ConversationPulse } from '@/types/coach';
-import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@/components/ui/tooltip';
+import { AvatarGroup, AvatarGroupTooltip, AvatarGroupTooltipArrow } from '@animate-ui/react/primitives/avatar-group';
+import type { ConversationSmartCapture } from '@/types/coach';
 import { LPMAMA_CONFIG } from '../constants/lpmama';
-import TooltipArrow from './ConversationSignalsTooltipArrow';
 
 interface Props {
     smartCaptures: ConversationSmartCapture[];
-    pulse: ConversationPulse[];
-    appointmentBooked: boolean | null;
+    /** SAYSO-718: the post-call review is still checking Smart Capture. */
+    reviewing?: boolean;
 }
 
-export default function ConversationSignalsPill({ smartCaptures, pulse, appointmentBooked }: Props) {
-    const capturedTopics = new Set(smartCaptures.map(sc => sc.topic));
-    const hasPulse = pulse.length > 0;
-    const hasAppointment = appointmentBooked === true;
-    const pulseZip = pulse[0]?.zip_code;
+/**
+ * The Smart Capture bubbles of this call, captured ones highlighted. Every account has the LPMAMA
+ * set today; per-company bubble sets come later (P-SAYSO-31 milestone 12). Hovering a bubble lifts
+ * it and the shared tooltip slides over with what was captured (Animate UI avatar group).
+ */
+export default function ConversationSignalsPill({ smartCaptures, reviewing = false }: Props) {
+    if (reviewing) {
+        return (
+            <div className="conv-signals conv-signals--bare" aria-busy="true">
+                {LPMAMA_CONFIG.map(field => (
+                    <span key={field.key} className="conv-signals-item conv-signals-item--pending">{field.letter}</span>
+                ))}
+            </div>
+        );
+    }
+
+    const captured = Object.fromEntries(smartCaptures.map(sc => [sc.topic, sc.content]));
 
     return (
-        <TooltipProvider delayDuration={150}>
-            <div className="conv-signals">
-                <Tooltip>
-                    <TooltipTrigger asChild>
-                        <div className="conv-signals-group">
-                            {LPMAMA_CONFIG.map((field) => (
-                                <span
-                                    key={field.key}
-                                    className={clsx('conv-signals-item', capturedTopics.has(field.key) && 'conv-signals-item--on')}
-                                >
-                                    {field.letter}
-                                </span>
-                            ))}
-                        </div>
-                    </TooltipTrigger>
-                    <TooltipContent>Smart Capture<TooltipArrow /></TooltipContent>
-                </Tooltip>
-                <div className="conv-signals-group">
-                    <Tooltip>
-                        <TooltipTrigger asChild>
-                            <span className={clsx('conv-signals-item', hasPulse && 'conv-signals-item--on')}>
-                                <PiMapPin size={16} />
+        <AvatarGroup className="conv-signals conv-signals--group" invertOverlap translate="-20%" sideOffset={10}>
+            {LPMAMA_CONFIG.map(field => {
+                const content = captured[field.key];
+                return (
+                    <span key={field.key} className={clsx('conv-signals-item', content && 'conv-signals-item--on')}>
+                        {field.letter}
+                        <AvatarGroupTooltip className="conv-signals-tooltip">
+                            <AvatarGroupTooltipArrow className="conv-signals-tooltip-arrow" />
+                            <span className="conv-signals-tooltip-label">{field.label}</span>
+                            <span className={clsx('conv-signals-tooltip-text', !content && 'conv-signals-tooltip-text--empty')}>
+                                {content || 'Not captured'}
                             </span>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                            {hasPulse ? `Market Pulse${pulseZip ? ` - ${pulseZip}` : ''}` : 'No Market Pulse'}
-                            <TooltipArrow />
-                        </TooltipContent>
-                    </Tooltip>
-                    <Tooltip>
-                        <TooltipTrigger asChild>
-                            <span className={clsx('conv-signals-item', hasAppointment && 'conv-signals-item--on')}>
-                                <PiCalendarCheck size={16} />
-                            </span>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                            {hasAppointment ? 'Appointment Booked' : 'No Appointment'}
-                            <TooltipArrow />
-                        </TooltipContent>
-                    </Tooltip>
-                </div>
-            </div>
-        </TooltipProvider>
+                        </AvatarGroupTooltip>
+                    </span>
+                );
+            })}
+        </AvatarGroup>
     );
 }
