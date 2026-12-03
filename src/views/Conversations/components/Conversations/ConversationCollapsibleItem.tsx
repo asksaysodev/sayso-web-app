@@ -2,7 +2,6 @@ import { useState } from 'react';
 import dayjs from 'dayjs';
 import { PiCaretDown } from 'react-icons/pi';
 import AppointmentChip from './components/AppointmentChip';
-import { mockAppointments } from './utils/appointmentMock';
 import { Pencil, UserPlus } from 'lucide-react';
 import { ConversationItem } from '@/types/coach';
 import type { CrmLead } from '@/hooks/integrations/crm/types';
@@ -38,8 +37,6 @@ export default function ConversationCollapsibleItem({ conversation, isOpen, isOw
 	const isPendingSummary = conversation.summary === 'Creating conversation summary';
     const ownerName = conversation.owner ? displayName(conversation.owner) : null;
     const isReviewing = conversation.smart_capture_status === 'reviewing';
-    // The review may still change the appointment, so nothing shows until it's done.
-    const appointments = conversation.appointments?.length ? conversation.appointments : (mockAppointments(conversation.id) ?? conversation.appointments);
     const canAssignLead = isOwn && isConnected;
     const hasLeadSection = canAssignLead || (!isOwn && !!conversation.crm_lead_name);
 
@@ -119,7 +116,7 @@ export default function ConversationCollapsibleItem({ conversation, isOpen, isOw
                     />
                     {/* The review may still change the appointment, so nothing shows until it's done. */}
                     {!isReviewing && (
-                        <AppointmentChip appointments={appointments} appointmentBooked={conversation.appointment_booked} />
+                        <AppointmentChip appointments={conversation.appointments} appointmentBooked={conversation.appointment_booked} />
                     )}
                 </div>
 

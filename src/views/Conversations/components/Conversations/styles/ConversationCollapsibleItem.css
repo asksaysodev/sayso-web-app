@@ -962,7 +962,6 @@
 /* ===== Responsive — tablet ===== */
 @media (max-width: 1280px) {
     .conv-head {
-        padding: var(--space-8) var(--space-16);
         gap: var(--space-12);
     }
 
