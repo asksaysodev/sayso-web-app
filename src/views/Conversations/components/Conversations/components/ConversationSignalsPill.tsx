@@ -1,8 +1,7 @@
 import clsx from 'clsx';
+import { AvatarGroup, AvatarGroupTooltip, AvatarGroupTooltipArrow } from '@animate-ui/react/primitives/avatar-group';
 import type { ConversationSmartCapture } from '@/types/coach';
-import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@/components/ui/tooltip';
 import { LPMAMA_CONFIG } from '../constants/lpmama';
-import TooltipArrow from './ConversationSignalsTooltipArrow';
 
 interface Props {
     smartCaptures: ConversationSmartCapture[];
@@ -11,29 +10,40 @@ interface Props {
 }
 
 /**
- * The Smart Capture bubbles of this call, with the captured ones highlighted. Every account has
- * the LPMAMA set today; per-company bubble sets come later (P-SAYSO-31 milestone 12).
+ * The Smart Capture bubbles of this call, captured ones highlighted. Every account has the LPMAMA
+ * set today; per-company bubble sets come later (P-SAYSO-31 milestone 12). Hovering a bubble lifts
+ * it and the shared tooltip slides over with what was captured (Animate UI avatar group).
  */
 export default function ConversationSignalsPill({ smartCaptures, reviewing = false }: Props) {
-    const capturedTopics = new Set(smartCaptures.map(sc => sc.topic));
+    if (reviewing) {
+        return (
+            <div className="conv-signals conv-signals--bare" aria-busy="true">
+                {LPMAMA_CONFIG.map(field => (
+                    <span key={field.key} className="conv-signals-item conv-signals-item--pending">{field.letter}</span>
+                ))}
+            </div>
+        );
+    }
+
+    const captured = Object.fromEntries(smartCaptures.map(sc => [sc.topic, sc.content]));
 
     return (
-        <TooltipProvider delayDuration={150}>
-            <Tooltip>
-                <TooltipTrigger asChild>
-                    <div className="conv-signals" aria-busy={reviewing || undefined}>
-                        {LPMAMA_CONFIG.map((field) => (
-                            <span
-                                key={field.key}
-                                className={clsx('conv-signals-item', reviewing ? 'conv-signals-item--pending' : capturedTopics.has(field.key) && 'conv-signals-item--on')}
-                            >
-                                {field.letter}
+        <AvatarGroup className="conv-signals conv-signals--group" invertOverlap translate="-20%" sideOffset={10}>
+            {LPMAMA_CONFIG.map(field => {
+                const content = captured[field.key];
+                return (
+                    <span key={field.key} className={clsx('conv-signals-item', content && 'conv-signals-item--on')}>
+                        {field.letter}
+                        <AvatarGroupTooltip className="conv-signals-tooltip">
+                            <AvatarGroupTooltipArrow className="conv-signals-tooltip-arrow" />
+                            <span className="conv-signals-tooltip-label">{field.label}</span>
+                            <span className={clsx('conv-signals-tooltip-text', !content && 'conv-signals-tooltip-text--empty')}>
+                                {content || 'Not captured'}
                             </span>
-                        ))}
-                    </div>
-                </TooltipTrigger>
-                <TooltipContent>Smart Capture<TooltipArrow /></TooltipContent>
-            </Tooltip>
-        </TooltipProvider>
+                        </AvatarGroupTooltip>
+                    </span>
+                );
+            })}
+        </AvatarGroup>
     );
 }

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import dayjs from 'dayjs';
-import { PiCalendarCheck, PiCaretDown } from 'react-icons/pi';
-import { appointmentLabel } from './utils/appointmentLabel';
+import { PiCaretDown } from 'react-icons/pi';
+import AppointmentChip from './components/AppointmentChip';
+import { mockAppointments } from './utils/appointmentMock';
 import { Pencil, UserPlus } from 'lucide-react';
 import { ConversationItem } from '@/types/coach';
 import type { CrmLead } from '@/hooks/integrations/crm/types';
@@ -33,12 +34,12 @@ export default function ConversationCollapsibleItem({ conversation, isOpen, isOw
 
     const pulse = conversation.pulse ?? [];
     const time = dayjs(conversation.created_at).format('hh:mm a');
-    const date = dayjs(conversation.created_at).format('ddd, MMM DD');
+    const date = dayjs(conversation.created_at).isSame(dayjs(), 'day') ? 'Today' : dayjs(conversation.created_at).format('ddd, MMM DD');
 	const isPendingSummary = conversation.summary === 'Creating conversation summary';
     const ownerName = conversation.owner ? displayName(conversation.owner) : null;
     const isReviewing = conversation.smart_capture_status === 'reviewing';
     // The review may still change the appointment, so nothing shows until it's done.
-    const apptLabel = isReviewing ? null : appointmentLabel(conversation.appointments, conversation.appointment_booked);
+    const appointments = conversation.appointments?.length ? conversation.appointments : (mockAppointments(conversation.id) ?? conversation.appointments);
     const canAssignLead = isOwn && isConnected;
     const hasLeadSection = canAssignLead || (!isOwn && !!conversation.crm_lead_name);
 
@@ -116,11 +117,9 @@ export default function ConversationCollapsibleItem({ conversation, isOpen, isOw
                         smartCaptures={conversation.smart_captures ?? []}
                         reviewing={isReviewing}
                     />
-                    {apptLabel && (
-                        <span className="conv-appt">
-                            <PiCalendarCheck size={14} aria-hidden />
-                            {apptLabel}
-                        </span>
+                    {/* The review may still change the appointment, so nothing shows until it's done. */}
+                    {!isReviewing && (
+                        <AppointmentChip appointments={appointments} appointmentBooked={conversation.appointment_booked} />
                     )}
                 </div>
 
