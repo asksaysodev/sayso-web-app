@@ -7,6 +7,8 @@ import SmartCaptureTab from './SmartCaptureTab'
 // skeleton instead of notes an agent could edit (the server answers 409 to edits meanwhile).
 
 vi.mock('../../hooks/useUpdateSmartCaptures', () => ({ default: () => ({ updateSmartCaptures: vi.fn() }) }))
+// The CRM modal's imports reach the Supabase client, which throws without VITE_SUPABASE_URL (CI has no .env)
+vi.mock('@/config/supabase', () => ({ supabase: {} }))
 
 afterEach(cleanup)
 

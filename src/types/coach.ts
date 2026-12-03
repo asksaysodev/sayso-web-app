@@ -55,7 +55,7 @@ export interface ConversationAppointment {
   localTime: string | null;
   timeZone: string | null;
   startsAtUtc: string | null;
-  precision: 'exact' | 'day' | 'vague' | string;
+  precision: 'exact' | 'day_only' | 'vague';
   tentative: boolean;
   calendarReady: boolean;
 }
