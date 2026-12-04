@@ -91,9 +91,9 @@
 }
 
 .dashboard-delta-badge--down {
-    border-color: #fecaca;
-    background-color: var(--error-bg);
-    color: var(--error-text);
+    border-color: var(--neutral-200);
+    background-color: var(--neutral-50);
+    color: var(--neutral-600);
 }
 
 .dashboard-period-select {
