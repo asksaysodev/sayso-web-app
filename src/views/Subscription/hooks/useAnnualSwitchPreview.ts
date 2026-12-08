@@ -1,7 +1,11 @@
 import { useEffect } from 'react';
+import axios from 'axios';
 import { useQuery } from '@tanstack/react-query';
 import reportApiError from '@/utils/reportApiError';
 import getAnnualSwitchPreview from '../services/getAnnualSwitchPreview';
+
+/** A 4xx (not eligible, no billing access, rate limited) won't change on a retry. */
+const isRefusal = (error: unknown) => axios.isAxiosError(error) && !!error.response && error.response.status < 500;
 
 /**
  * Fetched fresh every time the sheet opens, then left alone so the amounts the user confirms don't
@@ -14,7 +18,7 @@ export default function useAnnualSwitchPreview({ enabled }: { enabled: boolean }
         enabled,
         staleTime: 0,
         gcTime: 0,
-        retry: 1,
+        retry: (failureCount, error) => failureCount < 1 && !isRefusal(error),
         networkMode: 'always',
         refetchOnWindowFocus: false,
         refetchOnReconnect: false,
