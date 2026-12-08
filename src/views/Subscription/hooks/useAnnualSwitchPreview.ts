@@ -9,7 +9,8 @@ const isRefusal = (error: unknown) => axios.isAxiosError(error) && !!error.respo
 
 /**
  * Fetched fresh every time the sheet opens, then left alone so the amounts the user confirms don't
- * shift under them. `enabled` turns it off once the switch went through: the server would now refuse.
+ * shift under them. Without a card it refetches on focus, to pick up one added in the billing portal
+ * tab. `enabled` turns it off once the switch went through: the server would now refuse.
  */
 export default function useAnnualSwitchPreview({ enabled }: { enabled: boolean }) {
     const query = useQuery({
@@ -20,7 +21,7 @@ export default function useAnnualSwitchPreview({ enabled }: { enabled: boolean }
         gcTime: 0,
         retry: (failureCount, error) => failureCount < 1 && !isRefusal(error),
         networkMode: 'always',
-        refetchOnWindowFocus: false,
+        refetchOnWindowFocus: (query) => !query.state.data?.paymentMethod,
         refetchOnReconnect: false,
     });
     const { error } = query;

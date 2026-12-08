@@ -6,7 +6,7 @@ import getApiErrorMessage from '@/utils/getApiErrorMessage';
 import useAnnualSwitchPreview from '@/views/Subscription/hooks/useAnnualSwitchPreview';
 import useSwitchToAnnual from '@/views/Subscription/hooks/useSwitchToAnnual';
 import type { GetAccountSubscriptionResponse, SwitchToAnnualResponse } from '@/views/Subscription/types';
-import { getRetentionErrorCode } from '@/views/Subscription/utils/retentionError';
+import { getRetentionErrorCode, getRetentionErrorReason } from '@/views/Subscription/utils/retentionError';
 import type { ActiveSubscription } from '../utils';
 import AnnualSwitchBlocked from './AnnualSwitchBlocked';
 import AnnualSwitchConfirm from './AnnualSwitchConfirm';
@@ -38,7 +38,8 @@ export default function AnnualSwitchFlow({ subscription, onClose }: Props) {
     const switchAction = useSwitchToAnnual({ snapshot, preview: preview.data });
 
     const closeIneligible = (error: unknown) => {
-        showToast('error', getApiErrorMessage(error, INELIGIBLE_MESSAGE));
+        const isAlreadyAnnual = getRetentionErrorReason(error) === 'already_annual';
+        showToast(isAlreadyAnnual ? 'success' : 'error', getApiErrorMessage(error, INELIGIBLE_MESSAGE));
         void queryClient.invalidateQueries({ queryKey: ['active-plan'] });
         onClose();
     };
@@ -51,6 +52,11 @@ export default function AnnualSwitchFlow({ subscription, onClose }: Props) {
         if (previewError) onPreviewError(previewError);
     }, [previewError]);
 
+    const requote = () => {
+        switchAction.reset();
+        void preview.refetch();
+    };
+
     const confirm = () => {
         if (!preview.data) return;
         switchAction.run(
@@ -62,9 +68,8 @@ export default function AnnualSwitchFlow({ subscription, onClose }: Props) {
                     if (code === 'not_eligible') {
                         closeIneligible(error);
                     } else if (code === 'preview_expired') {
-                        switchAction.reset();
                         setIsPriceUpdated(true);
-                        void preview.refetch();
+                        requote();
                     }
                 },
             },
@@ -79,9 +84,15 @@ export default function AnnualSwitchFlow({ subscription, onClose }: Props) {
         return (
             <AnnualSwitchFailed
                 actionRequiredMessage={switchAction.errorCode === 'PAYMENT_ACTION_REQUIRED' ? switchAction.errorMessage : null}
+                onRetry={() => {
+                    setIsPriceUpdated(false);
+                    requote();
+                }}
             />
         );
     }
+    const previewRetry = <AnnualSwitchPreviewError isRetrying={preview.isFetching} onRetry={() => void preview.refetch()} />;
+    if (preview.data && preview.isError) return previewRetry;
     if (preview.data) {
         return (
             <AnnualSwitchConfirm
@@ -99,5 +110,5 @@ export default function AnnualSwitchFlow({ subscription, onClose }: Props) {
     if (isForbidden(previewError)) {
         return <AnnualSwitchBlocked message={getApiErrorMessage(previewError, INELIGIBLE_MESSAGE)} onClose={onClose} />;
     }
-    return <AnnualSwitchPreviewError isRetrying={preview.isFetching} onRetry={() => void preview.refetch()} />;
+    return previewRetry;
 }

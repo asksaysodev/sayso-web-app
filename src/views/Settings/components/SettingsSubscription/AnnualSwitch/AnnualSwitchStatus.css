@@ -19,7 +19,7 @@
 }
 
 .annual-switch-status__icon--loading svg {
-    animation: subscription-spin 0.8s linear infinite;
+    animation: annual-switch-spin 0.8s linear infinite;
 }
 
 .annual-switch-status__icon--error {
@@ -32,6 +32,19 @@
     color: var(--success-icon);
 }
 
+@keyframes annual-switch-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.annual-switch-status__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-12);
+    width: 100%;
+}
+
 .annual-switch-status__note {
     margin: 0;
     font-size: var(--text-body-md-size);
@@ -39,7 +52,12 @@
 }
 
 @media (max-width: 480px) {
-    .annual-switch-status__action {
+    .annual-switch-status__action,
+    .annual-switch-status__actions > * {
         width: 100%;
+    }
+
+    .annual-switch-status__actions {
+        flex-direction: column-reverse;
     }
 }

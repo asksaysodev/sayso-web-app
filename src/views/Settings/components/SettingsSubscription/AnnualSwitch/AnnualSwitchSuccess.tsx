@@ -1,9 +1,8 @@
 import { Button } from '@/components/ds/Button';
 import type { AnnualSwitchPreview, SwitchToAnnualResponse } from '@/views/Subscription/types';
 import SummaryRows from '../RetentionFlow/SummaryRows';
-import { type ActiveSubscription, formatBillingDate, formatCents } from '../utils';
+import { type ActiveSubscription, allowanceHours, formatBillingDate, formatCents } from '../utils';
 import AnnualSwitchStatus from './AnnualSwitchStatus';
-import { allowanceHours } from './annualSwitchCopy';
 
 interface Props {
     subscription: ActiveSubscription;
@@ -13,9 +12,9 @@ interface Props {
 }
 
 export default function AnnualSwitchSuccess({ subscription, preview, result, onClose }: Props) {
-    const paidInCents = result.amountPaidInCents ? result.amountPaidInCents : preview?.dueTodayInCents ?? null;
+    const paidInCents = (result.amountPaidInCents || preview?.dueTodayInCents) ?? null;
     const renewsAt = result.period.end ?? preview?.newPeriodEnd ?? null;
-    const hours = allowanceHours(result.includedMinutes || preview?.includedMinutes || 0);
+    const hours = allowanceHours(result.includedMinutes ?? preview?.includedMinutes ?? 0);
     const hoursSentence = hours ? `Your ${hours} monthly hours are available now.` : '';
     const description = renewsAt
         ? `Your ${subscription.name} plan renews on ${formatBillingDate(renewsAt)}. ${hoursSentence}`

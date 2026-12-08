@@ -56,6 +56,9 @@ export const formatBillingDate = (date: string, format = 'MMM D, YYYY') => dayjs
 
 export const formatDollars = (amount: number) => `$${formatPrice(amount, { keepCents: true })}`;
 
+/** Whole hours of a monthly allowance in minutes. */
+export const allowanceHours = (minutes: number) => Math.floor(minutes / 60);
+
 /** The annual switch API sends amounts in cents; everything else on this page is in dollars. */
 export const formatCents = (cents: number) => formatDollars(cents / 100);
 

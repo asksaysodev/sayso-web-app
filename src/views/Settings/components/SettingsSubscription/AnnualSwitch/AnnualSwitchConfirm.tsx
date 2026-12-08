@@ -3,11 +3,10 @@ import type { AnnualSwitchPreview } from '@/views/Subscription/types';
 import Notice from '../RetentionFlow/Notice';
 import StepHeading from '../RetentionFlow/StepHeading';
 import StepLayout from '../RetentionFlow/StepLayout';
-import { type ActiveSubscription, formatBillingDate, formatCents } from '../utils';
+import { type ActiveSubscription, allowanceHours, formatBillingDate, formatCents } from '../utils';
 import AnnualSwitchPaymentMethod from './AnnualSwitchPaymentMethod';
 import AnnualSwitchPlanCompare from './AnnualSwitchPlanCompare';
 import AnnualSwitchTotals from './AnnualSwitchTotals';
-import { allowanceHours } from './annualSwitchCopy';
 import './AnnualSwitchConfirm.css';
 
 interface Props {
@@ -30,6 +29,7 @@ export default function AnnualSwitchConfirm({
     onCancel,
 }: Props) {
     const { dueTodayInCents, newPeriodEnd } = preview;
+    const isMissingCard = !preview.paymentMethod && !!dueTodayInCents;
     const confirmLabel = () => {
         if (errorMessage) return 'Try again';
         return dueTodayInCents ? `Switch & pay ${formatCents(dueTodayInCents)}` : 'Switch to annual';
@@ -44,7 +44,7 @@ export default function AnnualSwitchConfirm({
                     <Button variant='secondary' onClick={onCancel}>
                         Cancel
                     </Button>
-                    <Button onClick={onConfirm} disabled={isRefreshing}>
+                    <Button onClick={onConfirm} disabled={isRefreshing || isMissingCard}>
                         {confirmLabel()}
                     </Button>
                 </div>

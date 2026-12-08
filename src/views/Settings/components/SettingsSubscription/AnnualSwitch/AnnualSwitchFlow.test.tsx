@@ -9,8 +9,6 @@ import type { AnnualSwitchPreview, GetAccountSubscriptionResponse, SwitchToAnnua
 import SubscriptionSheet from '../SubscriptionSheet';
 import type { ActiveSubscription } from '../utils';
 
-// SAYSO-615: the switch-to-annual sheet, against the SAYSO-614 API.
-
 vi.mock('@/views/Subscription/services/getAnnualSwitchPreview', () => ({ default: vi.fn() }));
 vi.mock('@/views/Subscription/services/switchToAnnual', () => ({ default: vi.fn() }));
 const refreshActivePlan = vi.fn();
@@ -202,14 +200,44 @@ test('a failed preview can be retried', async () => {
     expect(await confirmButton()).toBeTruthy();
 });
 
-test('a preview refused as not eligible closes the sheet', async () => {
+test('a preview refused as already annual closes the sheet with a success toast', async () => {
     vi.mocked(getAnnualSwitchPreview).mockRejectedValue(
         apiError(409, { code: 'not_eligible', reason: 'already_annual', error: 'Already annual.' }),
     );
     renderSheet();
 
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
-    expect(showToast).toHaveBeenCalledWith('error', 'Already annual.');
+    expect(showToast).toHaveBeenCalledWith('success', 'Already annual.');
+});
+
+test('no card on file with money due: confirm is disabled until a card is added', async () => {
+    vi.mocked(getAnnualSwitchPreview).mockResolvedValue({ ...PREVIEW, paymentMethod: null });
+    renderSheet();
+
+    const confirm = (await confirmButton()) as HTMLButtonElement;
+    expect(confirm.disabled).toBe(true);
+    expect(screen.getByText('Add a payment method in Manage billing before you switch.')).toBeTruthy();
+});
+
+test('Failed offers Try again, which re-quotes and returns to confirm', async () => {
+    vi.mocked(switchToAnnual).mockRejectedValue(apiError(402, { code: 'PAYMENT_FAILED', error: 'declined' }));
+    renderSheet();
+    fireEvent.click(await confirmButton());
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+
+    expect(await confirmButton()).toBeTruthy();
+    expect(screen.queryByText('Payment couldn’t be completed')).toBeNull();
+    expect(vi.mocked(getAnnualSwitchPreview)).toHaveBeenCalledTimes(2);
+});
+
+test('an expired preview whose re-quote fails shows the price error, not the old amounts', async () => {
+    vi.mocked(getAnnualSwitchPreview).mockResolvedValueOnce(PREVIEW).mockRejectedValue(apiError(429, { error: 'Too many requests' }));
+    vi.mocked(switchToAnnual).mockRejectedValue(apiError(409, { code: 'preview_expired', error: 'Your price changed.' }));
+    renderSheet();
+    fireEvent.click(await confirmButton());
+
+    expect(await screen.findByText('We couldn’t load your price')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Switch & pay/ })).toBeNull();
 });
 
 test('promo, nothing due today and no card on file', async () => {

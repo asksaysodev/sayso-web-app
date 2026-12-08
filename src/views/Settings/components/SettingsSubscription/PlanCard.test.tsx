@@ -3,8 +3,6 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import PlanCard from './PlanCard';
 import type { ActiveSubscription } from './utils';
 
-// SAYSO-615: the switch-to-annual CTA shows only when the server says the plan is eligible.
-
 vi.mock('@/views/Subscription/hooks/useStripeUpgrade', () => ({
     default: () => ({ mutateUpgradeTrialSubscription: vi.fn(), isPendingUpgradeTrialSubscription: false }),
 }));
@@ -100,4 +98,5 @@ test('trial with no billing cycle: no price and never labelled Yearly', () => {
 test('canceled: keeps the access-until footnote', () => {
     render(<PlanCard subscription={subscription({ status: 'canceled', annualSwitch: undefined })} onSwitchToAnnual={vi.fn()} />);
     expect(screen.getByText('You can continue using Sayso until Nov 28, 2026.')).toBeTruthy();
+    expect(screen.queryByText('$369 / month')).toBeNull();
 });

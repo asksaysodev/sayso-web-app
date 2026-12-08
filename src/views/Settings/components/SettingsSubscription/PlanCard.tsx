@@ -5,6 +5,7 @@ import PlanUsage from './PlanUsage';
 import { intervalOf } from './planState';
 import {
     type ActiveSubscription,
+    allowanceHours,
     formatBillingDate,
     formatCents,
     formatPriceWithInterval,
@@ -32,7 +33,7 @@ export default function PlanCard({ subscription, onSwitchToAnnual }: Props) {
     const interval = intervalOf(subscription);
     const billingPeriod = intervalLabel(interval);
     const priceInCents = subscription.price?.priceInCents ?? null;
-    const showPrice = priceInCents !== null && !isTrialing && !isPartnerFunded;
+    const showPrice = priceInCents !== null && !isTrialing && !isPartnerFunded && subscription.status !== 'canceled';
     const annualSwitch = subscription.annualSwitch;
     const yearlySavingsInCents =
         annualSwitch?.eligible && annualSwitch.yearlySavingsInCents ? annualSwitch.yearlySavingsInCents : null;
@@ -67,7 +68,7 @@ export default function PlanCard({ subscription, onSwitchToAnnual }: Props) {
                     )}
                 </div>
                 <p className='plan-card__meta'>
-                    {[billingPeriod, `${Math.floor(planMinutes / 60)} hours / month`].filter(Boolean).join(' · ')}
+                    {[billingPeriod, `${allowanceHours(planMinutes)} hours / month`].filter(Boolean).join(' · ')}
                 </p>
                 {isTrialing && (
                     <p className='plan-card__meta'>180 free trial minutes, then 1800 minutes included.</p>
