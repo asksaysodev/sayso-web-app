@@ -29,7 +29,11 @@ export default function SubscriptionSheet({ flow, open, onOpenChange, subscripti
 
     return (
         <Sheet open={open} onOpenChange={handleOpenChange}>
-            <SheetHeader title={flow === 'cancel' ? `${subscription.name} subscription` : 'Subscription'} />
+            <SheetHeader
+                title={flow === 'cancel' ? `${subscription.name} subscription` : 'Subscription'}
+                showBack={flow === 'switchToAnnual'}
+                closeDisabled={flow === 'switchToAnnual' && isActionPending}
+            />
             <Flow subscription={subscription} onClose={() => handleOpenChange(false)} />
         </Sheet>
     );

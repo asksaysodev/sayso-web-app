@@ -118,9 +118,35 @@
     cursor: pointer;
 }
 
-.ds-sheet__close:hover {
+.ds-sheet__close:hover:not(:disabled) {
     background-color: var(--surface-subtle);
     color: var(--text-primary);
+}
+
+.ds-sheet__close:disabled,
+.ds-sheet__back:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+}
+
+.ds-sheet__back {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    margin: -4px;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-8);
+    background-color: transparent;
+    color: var(--text-primary);
+    cursor: pointer;
+}
+
+.ds-sheet__back:focus-visible {
+    outline: 2px solid var(--primary-300);
+    outline-offset: 2px;
 }
 
 .ds-sheet__close:focus-visible {
@@ -149,5 +175,19 @@
     .ds-sheet__footer {
         padding-left: var(--space-16);
         padding-right: var(--space-16);
+    }
+
+    .ds-sheet__header--with-back {
+        align-items: center;
+    }
+
+    .ds-sheet__header--with-back .ds-sheet__back {
+        display: inline-flex;
+    }
+
+    .ds-sheet__header--with-back .ds-sheet__heading {
+        flex: 1;
+        justify-content: center;
+        min-height: 0;
     }
 }
