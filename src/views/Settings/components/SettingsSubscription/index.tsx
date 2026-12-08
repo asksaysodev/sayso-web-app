@@ -37,7 +37,7 @@ export default function SettingsSubscription() {
             return <PlanStateCard subscription={subscription} state={state} onResume={() => openSheet('resume')} />;
         }
         if (hasDiscountCard(subscription)) return <PlanDiscountCard subscription={subscription} />;
-        return <PlanCard subscription={subscription} />;
+        return <PlanCard subscription={subscription} onSwitchToAnnual={() => openSheet('switchToAnnual')} />;
     };
 
     const renderCards = () => {

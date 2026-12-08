@@ -56,12 +56,18 @@ export const formatBillingDate = (date: string, format = 'MMM D, YYYY') => dayjs
 
 export const formatDollars = (amount: number) => `$${formatPrice(amount, { keepCents: true })}`;
 
+/** Whole hours of a monthly allowance in minutes. */
+export const allowanceHours = (minutes: number) => Math.floor(minutes / 60);
+
+/** The annual switch API sends amounts in cents; everything else on this page is in dollars. */
+export const formatCents = (cents: number) => formatDollars(cents / 100);
+
 export const formatPriceWithInterval = (amount: number, interval: string | null) =>
     `${formatDollars(amount)}${interval ? ` / ${interval}` : ''}`;
 
 export const intervalLabel = (interval: string | null) => {
     if (!interval) return null;
-    return interval === 'month' ? 'Monthly' : 'Yearly';
+    return interval === 'month' ? 'Monthly' : 'Annual';
 };
 
 export const isCancelling = (subscription: ActiveSubscription) =>
