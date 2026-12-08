@@ -64,7 +64,7 @@ export const formatPriceWithInterval = (amount: number, interval: string | null)
 
 export const intervalLabel = (interval: string | null) => {
     if (!interval) return null;
-    return interval === 'month' ? 'Monthly' : 'Yearly';
+    return interval === 'month' ? 'Monthly' : 'Annual';
 };
 
 export const isCancelling = (subscription: ActiveSubscription) =>

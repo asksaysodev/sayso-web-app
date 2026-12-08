@@ -1,11 +1,16 @@
-import { Button } from '@/components/ds/Button';
+import { Button, type ButtonVariant } from '@/components/ds/Button';
 import useBillingPortal from '@/views/Subscription/hooks/useBillingPortal';
 
-export default function ManageBillingButton() {
+interface Props {
+    variant?: ButtonVariant;
+    className?: string;
+}
+
+export default function ManageBillingButton({ variant = 'secondary', className }: Props) {
     const { openBillingPortal, isPendingBillingPortal } = useBillingPortal();
 
     return (
-        <Button variant='secondary' onClick={openBillingPortal} loading={isPendingBillingPortal}>
+        <Button variant={variant} className={className} onClick={openBillingPortal} loading={isPendingBillingPortal}>
             Manage billing
         </Button>
     );

@@ -1,15 +1,23 @@
-import { useMemo } from 'react';
 import { Card } from '@/components/ds/Card';
 import { Button } from '@/components/ds/Button';
 import useStripeUpgrade from '@/views/Subscription/hooks/useStripeUpgrade';
 import PlanUsage from './PlanUsage';
-import { type ActiveSubscription, formatBillingDate, planStatus } from './utils';
+import { intervalOf } from './planState';
+import {
+    type ActiveSubscription,
+    formatBillingDate,
+    formatCents,
+    formatPriceWithInterval,
+    intervalLabel,
+    planStatus,
+} from './utils';
 
 interface Props {
     subscription: ActiveSubscription;
+    onSwitchToAnnual: () => void;
 }
 
-export default function PlanCard({ subscription }: Props) {
+export default function PlanCard({ subscription, onSwitchToAnnual }: Props) {
     const { mutateUpgradeTrialSubscription, isPendingUpgradeTrialSubscription } = useStripeUpgrade();
 
     const isTrialing = subscription.status === 'trialing';
@@ -21,9 +29,15 @@ export default function PlanCard({ subscription }: Props) {
         : '';
 
     const planMinutes = (isTrialing ? subscription.includedMinutes?.trial : subscription.includedMinutes?.plan) ?? 0;
-    const billingPeriod = subscription.billing?.cycle === 'month' ? 'Monthly' : 'Yearly';
+    const interval = intervalOf(subscription);
+    const billingPeriod = intervalLabel(interval);
+    const priceInCents = subscription.price?.priceInCents ?? null;
+    const showPrice = priceInCents !== null && !isTrialing && !isPartnerFunded;
+    const annualSwitch = subscription.annualSwitch;
+    const yearlySavingsInCents =
+        annualSwitch?.eligible && annualSwitch.yearlySavingsInCents ? annualSwitch.yearlySavingsInCents : null;
 
-    const footnote = useMemo(() => {
+    const footnote = (() => {
         if (isPartnerFunded) {
             return subscription.partnerName
                 ? `Your subscription is paid by ${subscription.partnerName}.`
@@ -31,8 +45,9 @@ export default function PlanCard({ subscription }: Props) {
         }
         if (!renewalDate) return null;
         if (subscription.status === 'canceled') return `You can continue using Sayso until ${renewalDate}.`;
+        if (billingPeriod && !isTrialing) return `${billingPeriod} plan renews ${renewalDate}.`;
         return `Your subscription renews on ${renewalDate}.`;
-    }, [subscription, renewalDate, isPartnerFunded]);
+    })();
 
     return (
         <Card className='subscription-card plan-card'>
@@ -45,14 +60,19 @@ export default function PlanCard({ subscription }: Props) {
                             {status.label}
                         </span>
                     </div>
+                    {showPrice && (
+                        <p className='plan-card__price'>
+                            {formatPriceWithInterval(priceInCents / 100, interval)}
+                        </p>
+                    )}
                 </div>
                 <p className='plan-card__meta'>
-                    {billingPeriod} · {Math.floor(planMinutes / 60)} hours / month
+                    {[billingPeriod, `${Math.floor(planMinutes / 60)} hours / month`].filter(Boolean).join(' · ')}
                 </p>
                 {isTrialing && (
                     <p className='plan-card__meta'>180 free trial minutes, then 1800 minutes included.</p>
                 )}
-                {(footnote || isTrialing) && (
+                {(footnote || isTrialing || yearlySavingsInCents !== null) && (
                     <div className='plan-card__footer'>
                         {footnote && <p className='plan-card__meta'>{footnote}</p>}
                         {isTrialing && (
@@ -63,6 +83,11 @@ export default function PlanCard({ subscription }: Props) {
                                 loading={isPendingUpgradeTrialSubscription}
                             >
                                 Upgrade to paid account
+                            </Button>
+                        )}
+                        {yearlySavingsInCents !== null && (
+                            <Button className='plan-card__annual-switch' onClick={onSwitchToAnnual}>
+                                Switch to annual · Save {formatCents(yearlySavingsInCents)}/yr
                             </Button>
                         )}
                     </div>

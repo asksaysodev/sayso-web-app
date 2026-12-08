@@ -1,0 +1,33 @@
+.annual-switch-confirm__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-12);
+    width: 100%;
+}
+
+.annual-switch-confirm__terms {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.annual-switch-confirm__terms p,
+.annual-switch-confirm__support {
+    margin: 0;
+    font-size: var(--text-body-md-size);
+    color: var(--text-primary);
+}
+
+.annual-switch-confirm__support {
+    color: var(--text-secondary);
+}
+
+@media (max-width: 480px) {
+    .annual-switch-confirm__actions {
+        flex-direction: column-reverse;
+    }
+
+    .annual-switch-confirm__actions > * {
+        width: 100%;
+    }
+}

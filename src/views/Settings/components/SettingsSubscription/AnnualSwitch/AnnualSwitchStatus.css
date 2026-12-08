@@ -1,0 +1,45 @@
+.annual-switch-status {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-16);
+}
+
+.annual-switch-status__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-8);
+}
+
+.annual-switch-status__icon--loading {
+    background-color: var(--primary-50);
+    color: var(--primary-500);
+}
+
+.annual-switch-status__icon--loading svg {
+    animation: subscription-spin 0.8s linear infinite;
+}
+
+.annual-switch-status__icon--error {
+    background-color: var(--error-bg);
+    color: var(--error-icon);
+}
+
+.annual-switch-status__icon--success {
+    background-color: var(--success-bg);
+    color: var(--success-icon);
+}
+
+.annual-switch-status__note {
+    margin: 0;
+    font-size: var(--text-body-md-size);
+    color: var(--text-secondary);
+}
+
+@media (max-width: 480px) {
+    .annual-switch-status__action {
+        width: 100%;
+    }
+}
