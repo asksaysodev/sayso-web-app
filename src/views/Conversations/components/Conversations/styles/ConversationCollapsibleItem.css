@@ -8,11 +8,19 @@
     border-top: 1px solid var(--surface-border);
 }
 
-/* head — clickable row */
+/* head — clickable row: a 2-row grid. Row 1 = date · summary · Smart Capture, row 2 = time ·
+   chips · appointment; each row shares one baseline. Every chip and the Smart Capture balls are
+   --conv-chip-h tall, so both rows line up. */
 .conv-head {
-    display: flex;
-    align-items: stretch;
-    gap: var(--space-16);
+    --conv-chip-h: 32px;
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr) auto auto;
+    grid-template-areas:
+        "date summary signals toggle"
+        "time meta    appt    toggle";
+    align-items: baseline;
+    column-gap: var(--space-16);
+    row-gap: var(--space-8);
     width: 100%;
     padding: var(--space-8);
     text-align: left;
@@ -35,32 +43,39 @@
     background: var(--conv-head-bg);
 }
 
-/* time column */
-.conv-time-col {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-    flex: none;
-    width: 96px;
+/* date and time: one per row, on that row's baseline */
+.conv-date,
+.conv-time {
     font-size: var(--text-body-md-size);
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
 }
 
 .conv-date {
+    grid-area: date;
     color: var(--text-primary);
 }
 
 .conv-time {
+    grid-area: time;
     color: var(--text-secondary);
 }
 
-/* main column */
-.conv-main {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-8);
-    flex: 1;
+.conv-summary-cell {
+    grid-area: summary;
     min-width: 0;
+}
+
+.conv-signals-cell {
+    grid-area: signals;
+    display: flex;
+    justify-content: flex-end;
+}
+
+.conv-appt-cell {
+    grid-area: appt;
+    display: flex;
+    justify-content: flex-end;
 }
 
 .conv-summary {
@@ -77,6 +92,8 @@
 }
 
 .conv-meta {
+    grid-area: meta;
+    min-width: 0;
     display: flex;
     align-items: center;
     flex-wrap: wrap;
@@ -154,15 +171,39 @@
     color: var(--text-brand);
 }
 
-/* signals pill wrapper — standalone flex item so it can drop to its own row on mobile */
-/* Pill pinned to the top of the row; the appointment line sits right under it */
-.conv-meter-wrapper {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    justify-content: flex-start;
+/* SAYSO-678 next steps chip: icon, label, and a count when there are 2 or more */
+.conv-next-steps {
+    display: inline-flex;
+    align-items: center;
     gap: var(--space-4);
-    flex: none;
+    padding: 0 var(--space-12);
+    border: 1px solid var(--primary-300);
+    border-radius: var(--radius-full);
+    background: var(--primary-50);
+    font-family: inherit;
+    font-size: var(--text-body-md-size);
+    color: var(--text-brand);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 0.12s;
+}
+
+.conv-next-steps:hover {
+    background: #fff;
+}
+
+.conv-next-steps-count {
+    display: inline-grid;
+    place-items: center;
+    min-width: 20px;
+    height: 20px;
+    margin-left: 2px;
+    padding: 0 6px;
+    border-radius: var(--radius-full);
+    background: var(--text-brand);
+    font-size: var(--text-body-sm-size);
+    font-weight: var(--font-weight-semibold);
+    color: #fff;
 }
 
 /* SAYSO-712 appointment chip (prototype option B): green upcoming, solid green today, gray past */
@@ -334,6 +375,8 @@
 .conv-appt-item--past .conv-appt-item-status { background: var(--appt-gray-bg); color: var(--appt-muted); }
 
 .conv-toggle {
+    grid-area: toggle;
+    align-self: center;
     display: flex;
     align-items: center;
     flex: none;
@@ -347,22 +390,6 @@
 
 .conv-item-open .conv-toggle svg {
     transform: rotate(180deg);
-}
-
-/* lead type badge */
-.conv-lead-chip {
-    padding: var(--space-2) var(--space-8);
-    border-radius: var(--radius-full);
-    background: var(--primary-50);
-    font-size: var(--text-body-sm-size);
-    color: var(--primary-500);
-    text-transform: uppercase;
-    white-space: nowrap;
-}
-
-.conv-lead-chip--seller {
-    background: var(--warning-bg);
-    color: var(--warning-text);
 }
 
 /* avatar */
@@ -570,6 +597,35 @@
     padding: var(--space-16) var(--space-20);
     font-size: var(--text-body-md-size);
     color: var(--text-secondary);
+}
+
+/* ===== Next Steps tab ===== */
+.conv-ns-list {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.conv-ns-row {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-12);
+    padding: var(--space-12) var(--space-20);
+    font-size: var(--text-body-md-size);
+    color: var(--text-primary);
+}
+
+.conv-ns-icon {
+    flex: none;
+    margin-top: 2px;
+    color: var(--text-brand);
+}
+
+.conv-ns-task {
+    flex: 1;
+    min-width: 0;
 }
 
 /* ===== Cue tab ===== */
@@ -959,14 +1015,47 @@
     }
 }
 
+/* ===== Row chips: one height for all of them (the Smart Capture balls are 32px too) ===== */
+.conv-head .conv-client,
+.conv-head .conv-client-btn,
+.conv-head .conv-add-lead,
+.conv-head .conv-agent,
+.conv-head .conv-next-steps,
+.conv-head .conv-appt {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    height: var(--conv-chip-h);
+    padding-top: 0;
+    padding-bottom: 0;
+    font-size: var(--text-body-md-size);
+    line-height: 1;
+}
+
+.conv-head .conv-client,
+.conv-head .conv-client-btn {
+    padding-left: var(--space-4);
+    padding-right: var(--space-12);
+}
+
+.conv-head .conv-add-lead,
+.conv-head .conv-agent,
+.conv-head .conv-appt {
+    padding-left: var(--space-12);
+    padding-right: var(--space-12);
+}
+
+.conv-head .conv-avatar {
+    width: 24px;
+    height: 24px;
+    font-size: 10px;
+}
+
 /* ===== Responsive — tablet ===== */
 @media (max-width: 1280px) {
     .conv-head {
-        gap: var(--space-12);
-    }
-
-    .conv-time-col {
-        width: 72px;
+        grid-template-columns: 72px minmax(0, 1fr) auto auto;
+        column-gap: var(--space-12);
     }
 
     .conv-tabs {
@@ -981,18 +1070,20 @@
 
 /* ===== Responsive — mobile ===== */
 @media (max-width: 640px) {
+    /* Summary + caret, then the chips (with the time inline), then Smart Capture and the appointment */
     .conv-head {
-        flex-wrap: wrap;
-        gap: 0;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+            "summary toggle"
+            "meta    meta"
+            "signals signals"
+            "appt    appt";
+        column-gap: var(--space-8);
     }
 
-    .conv-time-col {
+    .conv-date,
+    .conv-time {
         display: none;
-    }
-
-    .conv-main {
-        order: 1;
-        margin-bottom: 6px;
     }
 
     .conv-summary {
@@ -1000,16 +1091,16 @@
     }
 
     .conv-toggle {
-        order: 1;
-        align-items: flex-start;
+        align-self: start;
     }
 
-    /* Signals pill drops to its own full-width row */
-    .conv-meter-wrapper {
-        order: 2;
-        width: 100%;
-        padding-top: var(--space-8);
-        align-items: flex-start;
+    .conv-signals-cell,
+    .conv-appt-cell {
+        justify-content: flex-start;
+    }
+
+    .conv-appt-cell:empty {
+        display: none;
     }
 
     .conv-time-inline {
