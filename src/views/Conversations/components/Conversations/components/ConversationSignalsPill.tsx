@@ -27,8 +27,10 @@ export default function ConversationSignalsPill({ smartCaptures, reviewing = fal
 
     const captured = Object.fromEntries(smartCaptures.map(sc => [sc.topic, sc.content]));
 
+    // The hovered ball lifts 20% (about 6px of its 32px), but the tooltip is placed from where the
+    // ball sat before the lift: 18px leaves a clear gap between the arrow and the lifted ball.
     return (
-        <AvatarGroup className="conv-signals conv-signals--group" invertOverlap translate="-20%" sideOffset={10}>
+        <AvatarGroup className="conv-signals conv-signals--group" invertOverlap translate="-20%" sideOffset={18}>
             {LPMAMA_CONFIG.map(field => {
                 const content = captured[field.key];
                 return (
