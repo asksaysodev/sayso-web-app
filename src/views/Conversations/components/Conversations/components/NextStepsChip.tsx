@@ -15,7 +15,7 @@ export default function NextStepsChip({ count, onOpen }: Props) {
     return (
         <button
             type="button"
-            className="conv-next-steps"
+            className={count > 1 ? 'conv-next-steps conv-next-steps--count' : 'conv-next-steps'}
             onClick={e => {
                 e.stopPropagation();
                 onOpen();
