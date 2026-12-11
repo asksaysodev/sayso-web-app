@@ -27,49 +27,11 @@
     outline: none;
 }
 
-.ds-sheet[data-state='open'] {
-    animation: ds-sheet-in 0.2s ease-out;
-}
-
-.ds-sheet[data-state='closed'] {
-    animation: ds-sheet-out 0.15s ease-in;
-}
-
+/* Open/close motion comes from Animate UI's drawer (Sheet.tsx), keyed off Base UI's data-starting-style /
+   data-ending-style; no keyframes here. */
 .ds-sheet--left {
     right: auto;
     left: 0;
-}
-
-.ds-sheet--left[data-state='open'] {
-    animation-name: ds-sheet-left-in;
-}
-
-.ds-sheet--left[data-state='closed'] {
-    animation-name: ds-sheet-left-out;
-}
-
-@keyframes ds-sheet-left-in {
-    from {
-        transform: translateX(-100%);
-    }
-}
-
-@keyframes ds-sheet-left-out {
-    to {
-        transform: translateX(-100%);
-    }
-}
-
-@keyframes ds-sheet-in {
-    from {
-        transform: translateX(100%);
-    }
-}
-
-@keyframes ds-sheet-out {
-    to {
-        transform: translateX(100%);
-    }
 }
 
 .ds-sheet__header {

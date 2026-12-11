@@ -13,7 +13,7 @@ interface Props {
     members: FilterOptionList;
 }
 
-/** Radix unmounts this on close, so the draft re-seeds from `selection` on every open. */
+/** The drawer unmounts this on close, so the draft re-seeds from `selection` on every open. */
 export default function FiltersDrawerContent({ selection, onApply, teams, members }: Props) {
     const [draft, setDraft] = useState(selection);
     const draftLabel = findScopeSelectionLabel(draft, teams.options, members.options);

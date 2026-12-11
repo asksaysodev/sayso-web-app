@@ -31,6 +31,8 @@ import ConversationsSearchBar, { type SearchChip } from './components/Conversati
 import ConversationsFiltersDrawer, { type ConversationsFiltersApply } from './components/ConversationsFiltersDrawer';
 import './styles/Conversations.css';
 
+const REVIEWING_POLL_MS = 30_000;
+
 export default function Conversations() {
     const [searchInputValue, setSearchInputValue] = useState('');
     const [dateRangeFilter, setDateRangeFilter] = useState<DateRange | undefined>(INITIAL_DATE_RANGE);
@@ -60,6 +62,13 @@ export default function Conversations() {
         getNextPageParam: (lastPage, allPages) => lastPage.hasNextPage ? allPages.length : undefined,
         initialPageParam: 0,
         retry: shouldRetryQuery,
+        // SAYSO-718: a row stays 'reviewing' until a conversation_updated event. If that event is lost
+        // (dyno restart, dropped pub/sub), poll while any row is reviewing; the server reports 'ready'
+        // 3 minutes after the call ends at the latest.
+        refetchInterval: (query) =>
+            query.state.data?.pages.some(page => page.conversations.some(c => c.smart_capture_status === 'reviewing'))
+                ? REVIEWING_POLL_MS
+                : false,
     });
 
     const scopeName = findScopeSelectionLabel(selection, teams.options, members.options)

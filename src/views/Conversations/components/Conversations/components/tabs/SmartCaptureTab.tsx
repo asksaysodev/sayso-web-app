@@ -3,15 +3,17 @@ import { ConversationItem } from '@/types/coach';
 import { getProvider } from '@/hooks/integrations/crm/providers/registry';
 import { LPMAMA_CONFIG, CAPTURE_DISPLAY_ORDER } from '../../constants/lpmama';
 import useUpdateSmartCaptures from '../../hooks/useUpdateSmartCaptures';
-import LpmamaCard from '../LpmamaCard';
+import LpmamaCard, { type FocusRequest } from '../LpmamaCard';
 import CrmResyncModal from '../CrmResyncModal';
 
 interface Props {
     conversation: ConversationItem;
     canEdit: boolean;
+    /** Scroll to this topic's card and highlight it (the row's appointment chip asks for 'appointment'). */
+    focusRequest?: FocusRequest | null;
 }
 
-export default function SmartCaptureTab({ conversation, canEdit }: Props) {
+export default function SmartCaptureTab({ conversation, canEdit, focusRequest }: Props) {
     const [resyncOpen, setResyncOpen] = useState(false);
     const { updateSmartCaptures } = useUpdateSmartCaptures();
 
@@ -28,6 +30,26 @@ export default function SmartCaptureTab({ conversation, canEdit }: Props) {
         if (crm_lead_id) setResyncOpen(true);
     };
 
+    // SAYSO-718: notes appear only after the post-call review has checked them.
+    if (conversation.smart_capture_status === 'reviewing') {
+        return (
+            <div className="conv-sc-reviewing" aria-busy="true" aria-label="Loading Smart Capture">
+                <div className="conv-sc-grid">
+                    {CAPTURE_DISPLAY_ORDER.map(key => (
+                        <div key={key} className="conv-sc-card conv-sc-card--skeleton">
+                            <div className="conv-sc-head">
+                                <span className="conv-sc-badge">{fieldByKey[key].letter}</span>
+                                <span className="conv-sc-label">{fieldByKey[key].label}</span>
+                            </div>
+                            <div className="conv-sc-skeleton-line" />
+                            <div className="conv-sc-skeleton-line conv-sc-skeleton-line--short" />
+                        </div>
+                    ))}
+                </div>
+            </div>
+        );
+    }
+
     return (
         <>
             <div className="conv-sc-grid">
@@ -37,9 +59,7 @@ export default function SmartCaptureTab({ conversation, canEdit }: Props) {
                         field={fieldByKey[key]}
                         value={byTopic[key] ?? ''}
                         canEdit={canEdit}
-                        badge={key === 'appointment' && conversation.appointment_booked
-                            ? <span className="conv-sc-booked">Booked</span>
-                            : undefined}
+                        focusRequest={focusRequest?.topic === key ? focusRequest : null}
                         onSave={content => saveTopic(key, content)}
                     />
                 ))}

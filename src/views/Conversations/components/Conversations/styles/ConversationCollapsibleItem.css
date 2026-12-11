@@ -2,41 +2,123 @@
 .conv-item {
     padding: var(--space-8) 0;
     font-family: var(--font-ds);
+    transition: background 0.15s, border-top-color 0.15s;
 }
 
 .conv-item + .conv-item {
     border-top: 1px solid var(--surface-border);
 }
 
-/* head — clickable row */
+/* open conversation: one card, header and tabs on the same surface, outlined and rounded so it
+   stands out from the rows around it. Opening changes only colors, never size: the outline is
+   drawn inside the row (it takes no space) and the row dividers above and below it keep their
+   1px but turn transparent, so everything already on screen stays where it was.
+   The frame follows the panel (.conv-body), not .conv-item-open: the panel stays in the DOM while
+   it animates closed, so the card keeps its frame until the content has shrunk away. */
+.conv-item-open,
+.conv-item:has(> .conv-body) {
+    position: relative;
+    border-radius: var(--radius-8);
+    background: var(--neutral-50);
+}
+
+/* The card's border, on a layer above the content. Not an outline on the row: the animated panel
+   is its own layer (it has a mask and fades), so it would paint over the row's outline at the
+   sides. Absolute, so it takes no space; it ignores clicks. */
+.conv-item-open::after,
+.conv-item:has(> .conv-body)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border: 1px solid var(--neutral-300);
+    border-radius: inherit;
+    pointer-events: none;
+}
+
+.conv-item-open,
+.conv-item:has(> .conv-body),
+.conv-item-open + .conv-item,
+.conv-item:has(> .conv-body) + .conv-item {
+    border-top-color: transparent;
+}
+
+/* two open cards in a row would touch: separate them */
+.conv-item-open + .conv-item-open {
+    margin-top: var(--space-8);
+}
+
+.conv-body {
+    border-radius: 0 0 var(--radius-8) var(--radius-8);
+}
+
+/* head — clickable row: a 2-row grid. Left, date with the time under it; middle, the summary over
+   the chips (lead, agent | next steps | appointment); right, the Smart Capture balls centered on
+   both rows. Every chip and ball is --conv-chip-h tall. */
 .conv-head {
-    display: flex;
-    align-items: stretch;
-    gap: var(--space-16);
+    --conv-chip-h: 30px;
+    display: grid;
+    grid-template-columns: 100px minmax(0, 1fr) auto auto;
+    grid-template-areas:
+        "when summary side toggle"
+        "when meta    side toggle";
+    align-items: baseline;
+    column-gap: var(--space-16);
+    row-gap: var(--space-8);
     width: 100%;
-    padding: var(--space-8) var(--space-20);
+    padding: var(--space-8);
     text-align: left;
     cursor: pointer;
     transition: background 0.15s;
 }
 
-.conv-item:not(.conv-item-open) .conv-head:hover {
+/* --conv-head-bg is also the ring around the Smart Capture balls, so they always cut out of the row */
+.conv-head {
+    --conv-head-bg: #fff;
+}
+
+/* Hover previews the open card: the whole row (its padding included) turns the open gray, with
+   the same rounded corners, and the dividers around it hide as they do for an open card. The
+   head stays transparent; --conv-head-bg only keeps the Smart Capture balls' ring matching. */
+.conv-item:not(.conv-item-open):has(> .conv-head:hover) {
+    border-radius: var(--radius-8);
     background: var(--neutral-50);
 }
 
-.conv-item-open .conv-head {
-    background: var(--neutral-100);
+.conv-item:not(.conv-item-open):has(> .conv-head:hover),
+.conv-item:not(.conv-item-open):has(> .conv-head:hover) + .conv-item {
+    border-top-color: transparent;
 }
 
-/* time column */
-.conv-time-col {
+.conv-item:not(.conv-item-open) .conv-head:hover {
+    --conv-head-bg: var(--neutral-50);
+}
+
+/* open (and while closing): same surface as hover and as the tabs below */
+.conv-item-open .conv-head,
+.conv-item:has(> .conv-body) .conv-head {
+    --conv-head-bg: var(--neutral-50);
+    background: var(--conv-head-bg);
+    border-radius: var(--radius-8) var(--radius-8) 0 0;
+}
+
+/* date with the time right under it, right-aligned. The cell spans both rows; its first
+   baseline (the date's) lines up with the summary and the Smart Capture balls. */
+.conv-when {
+    grid-area: when;
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
-    flex: none;
-    width: 82px;
+    align-items: flex-start;
+    gap: var(--space-2);
+    /* 4px on top of the column gap, only between the date and the summary */
+    margin-right: var(--space-4);
+}
+
+.conv-date,
+.conv-time {
     font-size: var(--text-body-md-size);
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
 }
 
 .conv-date {
@@ -47,18 +129,23 @@
     color: var(--text-secondary);
 }
 
-/* main column */
-.conv-main {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-8);
-    flex: 1;
+.conv-summary-cell {
+    grid-area: summary;
     min-width: 0;
+}
+
+/* Smart Capture balls: span both rows, centered vertically on them */
+.conv-side {
+    grid-area: side;
+    align-self: center;
+    display: flex;
+    justify-content: flex-end;
 }
 
 .conv-summary {
     overflow: hidden;
     font-size: var(--text-body-lg-size);
+    font-weight: var(--font-weight-medium);
     color: var(--text-primary);
     white-space: nowrap;
     text-overflow: ellipsis;
@@ -70,6 +157,8 @@
 }
 
 .conv-meta {
+    grid-area: meta;
+    min-width: 0;
     display: flex;
     align-items: center;
     flex-wrap: wrap;
@@ -78,23 +167,12 @@
     color: var(--text-secondary);
 }
 
-/* Mobile-only inline time — hidden on desktop */
-.conv-time-inline {
-    display: none;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-}
-
 .conv-meta-sep {
     flex: none;
     width: 1px;
     height: 20px;
     margin: 0 var(--space-8);
     background: var(--surface-border);
-}
-
-.conv-meta-sep--after-time {
-    display: none;
 }
 
 .conv-client {
@@ -111,12 +189,15 @@
 
 /* agent: outlined pill, no avatar */
 .conv-agent {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-4);
     padding: var(--space-2) var(--space-8);
     border: 1px solid var(--neutral-400);
     border-radius: var(--radius-full);
     background: var(--surface-bg);
     font-size: var(--text-body-md-size);
-    color: var(--neutral-600);
+    color: var(--text-primary);
     white-space: nowrap;
 }
 
@@ -147,14 +228,236 @@
     color: var(--text-brand);
 }
 
-/* signals pill wrapper — standalone flex item so it can drop to its own row on mobile */
-.conv-meter-wrapper {
-    display: flex;
+/* SAYSO-678 next steps chip: icon, label, and a count when there are 2 or more */
+/* Violet, so it reads apart from the blue lead chip; white like the lead and agent chips. */
+.conv-next-steps {
+    --ns-violet: #6d28d9;
+    --ns-violet-line: #c4b5fd;
+    --ns-violet-bg: #f5f3ff;
+    display: inline-flex;
     align-items: center;
+    gap: var(--space-4);
+    padding: 0 var(--space-12);
+    border: 1px solid var(--ns-violet-line);
+    border-radius: var(--radius-full);
+    background: var(--white);
+    font-family: inherit;
+    font-size: var(--text-body-md-size);
+    color: var(--ns-violet);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 0.12s;
+}
+
+.conv-next-steps:hover {
+    background: var(--ns-violet-bg);
+}
+
+/* the count: styled like the avatar on the lead chip, in violet */
+.conv-next-steps-count {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    border-radius: var(--radius-full);
+    background: var(--ns-violet-bg);
+    font-weight: var(--font-weight-semibold);
+    color: var(--ns-violet);
+}
+
+.conv-next-steps:hover .conv-next-steps-count {
+    background: var(--white);
+}
+
+/* divider between the chip groups: lead/agent | next steps | appointment */
+.conv-meta-sep--group {
+    height: 16px;
+    margin: 0 var(--space-4);
+}
+
+/* SAYSO-712 appointment chip (prototype option B): green upcoming, solid green today, gray past */
+/* Appointment chip: prototype option B (artifact 1ZT5PEENpTntnREG6CfmKk), its exact palette */
+.conv-appt {
+    --appt-green: #14804a;
+    --appt-green-bg: #e5f6ec;
+    --appt-green-line: #b5e2c7;
+    --appt-green-strong: #0f9d58;
+    --appt-gray-bg: #f0f1f4;
+    --appt-muted: #6b7385;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 13.5px;
+    font-weight: var(--font-weight-regular);
+    line-height: 1.2;
+    white-space: nowrap;
+    cursor: default;
+    transition: background 0.25s, color 0.25s;
+}
+
+.conv-appt svg {
     flex: none;
 }
 
+/* the row's chip is a button: opens Smart Capture on the Appointment card */
+.conv-appt--button {
+    border: 0;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+/* hover like the next steps chip: the white fills with the chip's light tint */
+.conv-appt--button.conv-appt--upcoming:hover {
+    background: var(--appt-green-bg);
+}
+
+.conv-appt--button:focus-visible {
+    outline: 2px solid var(--appt-green);
+    outline-offset: 2px;
+}
+
+/* white like the lead, agent and next steps chips; green text and outline */
+.conv-appt--upcoming {
+    background: var(--white);
+    color: var(--appt-green);
+    box-shadow: inset 0 0 0 1px var(--appt-green-line);
+}
+
+.conv-appt--today {
+    background: var(--appt-green-strong);
+    color: #fff;
+}
+
+.conv-appt--past {
+    background: var(--appt-gray-bg);
+    color: var(--appt-muted);
+    font-weight: 500;
+}
+
+.conv-appt-dot {
+    opacity: 0.55;
+}
+
+.conv-appt-more {
+    display: inline-grid;
+    place-items: center;
+    min-width: 24px;
+    height: 20px;
+    margin-left: 2px;
+    padding: 0 6px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+}
+
+.conv-appt--upcoming .conv-appt-more { background: var(--appt-green); color: #fff; }
+.conv-appt--today .conv-appt-more { background: #fff; color: var(--appt-green); }
+.conv-appt--past .conv-appt-more { background: #d9dce3; color: #5b6274; }
+
+/* Hover list of every date (white panel, overrides the dark shadcn tooltip) */
+.conv-appt-list {
+    --appt-green: #14804a;
+    --appt-green-bg: #e5f6ec;
+    --appt-green-strong: #0f9d58;
+    --appt-gray-bg: #f0f1f4;
+    --appt-muted: #6b7385;
+    width: 340px;
+    padding: 4px 10px 10px !important;
+    border: 0;
+    border-radius: 18px !important;
+    background: #fff !important;
+    color: #1d2433 !important;
+    box-shadow: 0 0 1px rgba(20, 30, 50, 0.22), 0 12px 22px rgba(20, 40, 30, 0.16);
+}
+
+.conv-appt-list-head {
+    padding: 6px 6px 4px;
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--appt-muted);
+}
+
+.conv-appt-list ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.conv-appt-item {
+    display: grid;
+    grid-template-columns: 14px 1fr auto;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 6px;
+    border-radius: 10px;
+}
+
+.conv-appt-item:hover {
+    background: #f6f8f7;
+}
+
+.conv-appt-item-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+
+.conv-appt-item--upcoming .conv-appt-item-dot { background: #fff; box-shadow: inset 0 0 0 2px var(--appt-green-strong); }
+.conv-appt-item--today .conv-appt-item-dot { background: var(--appt-green-strong); box-shadow: 0 0 0 3px #c9ecd8; }
+.conv-appt-item--past .conv-appt-item-dot { background: #c3c8d3; }
+
+.conv-appt-item-main {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.45;
+}
+
+.conv-appt-item-main b {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.conv-appt-item-main span {
+    font-size: 13px;
+    color: var(--appt-muted);
+}
+
+.conv-appt-item--past .conv-appt-item-main b {
+    color: var(--appt-muted);
+    font-weight: 500;
+}
+
+/* The date shown on the chip */
+.conv-appt-item--primary .conv-appt-item-main b::after {
+    content: 'on row';
+    margin-left: 8px;
+    padding: 0 6px;
+    border: 1px solid #e7e9ef;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--appt-muted);
+    vertical-align: 1px;
+}
+
+.conv-appt-item-status {
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+}
+
+.conv-appt-item--upcoming .conv-appt-item-status { background: var(--appt-green-bg); color: var(--appt-green); }
+.conv-appt-item--today .conv-appt-item-status { background: var(--appt-green-strong); color: #fff; }
+.conv-appt-item--past .conv-appt-item-status { background: var(--appt-gray-bg); color: var(--appt-muted); }
+
 .conv-toggle {
+    grid-area: toggle;
+    align-self: center;
     display: flex;
     align-items: center;
     flex: none;
@@ -170,22 +473,6 @@
     transform: rotate(180deg);
 }
 
-/* lead type badge */
-.conv-lead-chip {
-    padding: var(--space-2) var(--space-8);
-    border-radius: var(--radius-full);
-    background: var(--primary-50);
-    font-size: var(--text-body-sm-size);
-    color: var(--primary-500);
-    text-transform: uppercase;
-    white-space: nowrap;
-}
-
-.conv-lead-chip--seller {
-    background: var(--warning-bg);
-    color: var(--warning-text);
-}
-
 /* avatar */
 .conv-avatar {
     display: inline-grid;
@@ -198,6 +485,22 @@
     font-size: 8px;
     font-weight: var(--font-weight-semibold);
     color: var(--text-brand);
+}
+
+/* The lead chip you can edit fills light blue on hover, the avatar's own color: the avatar turns
+   white so it stays visible (as the next steps count does) */
+.conv-client-btn .conv-avatar {
+    transition: background 0.12s;
+}
+
+.conv-client-btn:hover .conv-avatar {
+    background: var(--white);
+}
+
+/* agent avatar: gray, matching the agent chip's neutral border */
+.conv-agent .conv-avatar {
+    background: var(--neutral-200);
+    color: var(--neutral-600);
 }
 
 /* add-lead button */
@@ -222,18 +525,14 @@
 }
 
 /* ===== Signals pill ===== */
+/* The same 4px on every side, so each 24px circle is concentric with the pill's rounded ends */
 .conv-signals {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-12);
-    padding: var(--space-4) var(--space-12);
+    gap: var(--space-4);
+    padding: var(--space-4);
     border-radius: var(--radius-full);
     background: var(--primary-50);
-}
-
-.conv-signals-group {
-    display: flex;
-    gap: var(--space-4);
 }
 
 .conv-signals-item {
@@ -251,6 +550,97 @@
 .conv-signals-item--on {
     background: var(--neutral-100);
     color: var(--text-brand);
+}
+
+/* Animate UI avatar group: no pill, 30px balls side by side (no overlap), outlined like the
+   lead chip: white bg, blue border. Captured = brand letter; not captured = the letter fades. */
+.conv-signals--group,
+.conv-signals--bare {
+    gap: var(--space-4);
+    padding: 0;
+    background: none;
+}
+
+.conv-signals--group .conv-signals-item,
+.conv-signals--bare .conv-signals-item {
+    box-sizing: border-box;
+    width: 30px;
+    height: 30px;
+    border: 1px solid var(--primary-300);
+    background: #fff;
+    /* Not captured: the same ball, only the letter fades */
+    color: color-mix(in srgb, var(--text-brand) 30%, #fff);
+    border-color: color-mix(in srgb, var(--primary-300) 40%, #fff);
+    cursor: default;
+}
+
+/* a ball opens Smart Capture on its card */
+.conv-signals--group .conv-signals-item--link {
+    cursor: pointer;
+}
+
+/* Skeleton matches the group's stacking: L on top, then P, and so on */
+.conv-signals--bare .conv-signals-item {
+    position: relative;
+}
+
+.conv-signals--bare .conv-signals-item:nth-child(1) { z-index: 6; }
+.conv-signals--bare .conv-signals-item:nth-child(2) { z-index: 5; }
+.conv-signals--bare .conv-signals-item:nth-child(3) { z-index: 4; }
+.conv-signals--bare .conv-signals-item:nth-child(4) { z-index: 3; }
+.conv-signals--bare .conv-signals-item:nth-child(5) { z-index: 2; }
+.conv-signals--bare .conv-signals-item:nth-child(6) { z-index: 1; }
+
+/* Captured: the Smart Capture card badge blue */
+.conv-signals--group .conv-signals-item--on {
+    background: #fff;
+    color: var(--text-brand);
+    border-color: var(--primary-300);
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+/* Hovered (its tooltip is open): filled with the letter's brand blue, border to match, white
+   letter. Captured only: an empty ball keeps its faded look. */
+.conv-signals--group .conv-signals-item--on:hover {
+    background: var(--text-brand);
+    border-color: var(--text-brand);
+    color: #fff;
+}
+
+/* The shared tooltip that slides between bubbles; holds the whole captured note (max 300 chars) */
+.conv-signals-tooltip {
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    max-width: 280px;
+    padding: var(--space-12) var(--space-16);
+    border-radius: var(--radius-8);
+    background: hsl(var(--primary));
+    color: hsl(var(--primary-foreground));
+    font-size: var(--text-body-sm-size);
+    line-height: 1.4;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    pointer-events: none;
+}
+
+/* Title: white, bold, uppercase; note: body size, same as the card label */
+.conv-signals-tooltip-label {
+    font-size: var(--text-body-md-size);
+    font-weight: var(--font-weight-semibold);
+    text-transform: uppercase;
+    color: #fff;
+}
+
+.conv-signals-tooltip-text {
+    font-size: var(--text-body-md-size);
+    line-height: 1.4;
+}
+
+.conv-signals-tooltip-text--empty {
+    font-style: italic;
+    opacity: 0.7;
 }
 
 .conv-signals-tooltip-arrow {
@@ -320,31 +710,74 @@
     color: var(--text-secondary);
 }
 
-/* ===== Cue tab ===== */
+/* ===== Next Steps tab: two Smart Capture cards (.conv-sc-card), "You"/"Agent" | "Lead" ===== */
+.conv-ns-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-16);
+    padding: var(--space-16);
+}
+
+/* narrow tab: stacked, the agent's card first */
+@container conv-tabbody (max-width: 560px) {
+    .conv-ns-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* the card title is a heading for screen readers; it looks like the Smart Capture label */
+.conv-ns-grid .conv-sc-label {
+    margin: 0;
+    font-weight: inherit;
+}
+
+/* bullets, in the card's value type */
+.conv-ns-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    margin: 0;
+    padding-left: 1.2em;
+    list-style: disc;
+    font-size: var(--text-h3-size);
+    line-height: var(--text-h3-line);
+    letter-spacing: var(--text-h3-tracking);
+    color: var(--text-secondary);
+    overflow-wrap: anywhere;
+}
+
+.conv-ns-list li::marker {
+    color: var(--neutral-400);
+}
+
+/* ===== Cue tab: the same list as Next Steps, with the time where the icon is ===== */
 .conv-cue-list {
     display: flex;
     flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
 }
 
 .conv-cue-row {
     display: flex;
     align-items: flex-start;
-    gap: var(--space-16);
+    gap: var(--space-12);
     padding: var(--space-12) var(--space-20);
     font-size: var(--text-body-md-size);
+    color: var(--text-primary);
 }
 
+/* hh:mm am is always the same width (tabular digits), so the prompts still line up */
 .conv-cue-time {
     flex: none;
-    width: 82px;
-    color: var(--neutral-400);
+    color: var(--text-secondary);
     font-variant-numeric: tabular-nums;
 }
 
 .conv-cue-text {
     flex: 1;
     min-width: 0;
-    color: var(--text-secondary);
 }
 
 .conv-cue-fb {
@@ -401,7 +834,6 @@
 }
 
 .conv-sc-card--empty {
-    justify-content: space-between;
     opacity: 0.6;
 }
 
@@ -414,6 +846,20 @@
 
 .conv-sc-card--editing {
     gap: var(--space-8);
+}
+
+/* Opened from the row's appointment chip: a brand ring for a moment, then it fades back */
+.conv-sc-card:focus {
+    outline: none;
+}
+
+.conv-sc-card--focus {
+    border-color: var(--primary-300);
+    box-shadow: 0 0 0 3px var(--primary-50), var(--shadow-card);
+}
+
+.conv-sc-card:not(.conv-sc-card--focus) {
+    transition: border-color 0.6s ease, box-shadow 0.6s ease;
 }
 
 .conv-sc-card--saving {
@@ -433,17 +879,26 @@
     gap: var(--space-8);
 }
 
+/* Smart Capture card letter: the same ball as the row header (30px, white, blue outline) */
 .conv-sc-badge {
+    box-sizing: border-box;
     display: grid;
     place-items: center;
     flex: none;
-    width: 32px;
-    height: 24px;
+    width: 30px;
+    height: 30px;
+    border: 1px solid var(--primary-300);
     border-radius: var(--radius-full);
-    background: var(--primary-50);
+    background: #fff;
     font-size: var(--text-body-md-size);
     font-weight: var(--font-weight-semibold);
     color: var(--text-brand);
+}
+
+/* Not captured: faded, like an empty ball in the row header */
+.conv-sc-card--empty .conv-sc-badge {
+    color: color-mix(in srgb, var(--text-brand) 30%, #fff);
+    border-color: color-mix(in srgb, var(--primary-300) 40%, #fff);
 }
 
 .conv-sc-label {
@@ -458,15 +913,55 @@
     color: var(--neutral-400);
 }
 
-.conv-sc-booked {
-    flex: none;
-    padding: var(--space-2) var(--space-8);
+/* SAYSO-718: while the post-call review checks the notes */
+.conv-sc-card--skeleton {
+    opacity: 0.6;
+}
+
+.conv-sc-skeleton-line {
+    height: 14px;
+    border-radius: 4px;
+    background: linear-gradient(90deg, #f5f5f5 0%, #fafafa 50%, #f5f5f5 100%);
+    background-size: 200% 100%;
+    animation: shimmer 2s ease-in-out infinite;
+}
+
+.conv-sc-skeleton-line--short {
+    width: 60%;
+}
+
+.conv-signals-item--pending,
+.conv-signals--bare .conv-signals-item--pending {
+    border-color: transparent;
+    background: linear-gradient(90deg, #f5f5f5 0%, #fafafa 50%, #f5f5f5 100%);
+    background-size: 200% 100%;
+    animation: shimmer 2s ease-in-out infinite;
+}
+
+/* A new conversation while its summary and review run: placeholders the size of what replaces them */
+.conv-skel {
+    display: inline-block;
+    background: linear-gradient(90deg, #f5f5f5 0%, #fafafa 50%, #f5f5f5 100%);
+    background-size: 200% 100%;
+    animation: shimmer 2s ease-in-out infinite;
+}
+
+.conv-summary--skeleton {
+    display: flex;
+    align-items: center;
+    height: 1lh;
+}
+
+.conv-skel--summary {
+    width: 60%;
+    height: 20px;
+    border-radius: 6px;
+}
+
+.conv-skel--chip {
+    width: 140px;
+    height: var(--conv-chip-h);
     border-radius: var(--radius-full);
-    background: var(--success-text);
-    font-size: var(--text-body-sm-size);
-    font-weight: var(--font-weight-semibold);
-    color: var(--success-bg);
-    text-transform: uppercase;
 }
 
 .conv-sc-val {
@@ -623,22 +1118,19 @@
     color: var(--text-secondary);
 }
 
-/* ===== Smart Capture + Pulse cards — desktop & tablet (mobile keeps its own sizing) ===== */
+/* ===== Smart Capture, Pulse and Next Steps values: one size on every screen ===== */
+.conv-sc-val,
+.conv-pulse-val,
+.conv-ns-list {
+    font-size: var(--text-body-lg-size);
+    line-height: normal;
+    letter-spacing: normal;
+}
+
 @media (min-width: 641px) {
     .conv-sc-card,
     .conv-pulse-card {
         min-height: 150px;
-    }
-
-    .conv-sc-card {
-        justify-content: space-between;
-    }
-
-    .conv-sc-val,
-    .conv-pulse-val {
-        font-size: var(--text-body-lg-size);
-        line-height: normal;
-        letter-spacing: normal;
     }
 }
 
@@ -655,23 +1147,10 @@
     }
 }
 
-/* All six in a row; "Booked" drops under the head since it can't fit beside the label */
+/* All six in a row */
 @container conv-tabbody (min-width: 1240px) {
     .conv-sc-grid {
         grid-template-columns: repeat(6, minmax(0, 1fr));
-    }
-
-    .conv-sc-head {
-        flex-wrap: wrap;
-    }
-
-    /* Leaves room for the letter + action on the first row, not for "Booked", which wraps */
-    .conv-sc-label {
-        flex: 1 1 calc(100% - 100px);
-    }
-
-    .conv-sc-booked {
-        order: 1;
     }
 
     /* "Save" is wider than the pencil: clip the label rather than run under it */
@@ -682,15 +1161,93 @@
     }
 }
 
+/* ===== Row chips: one height for all of them, the same 30px as the Smart Capture balls ===== */
+.conv-head .conv-client,
+.conv-head .conv-client-btn,
+.conv-head .conv-add-lead,
+.conv-head .conv-agent,
+.conv-head .conv-next-steps,
+.conv-head .conv-appt {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    height: var(--conv-chip-h);
+    padding-top: 0;
+    padding-bottom: 0;
+    font-size: var(--text-body-md-size);
+    line-height: 1;
+}
+
+/* chips that lead with an avatar: tight left padding so the avatar sits near the edge */
+.conv-head .conv-client,
+.conv-head .conv-client-btn,
+.conv-head .conv-agent {
+    padding-left: var(--space-4);
+    padding-right: var(--space-12);
+}
+
+/* Clickable chips (their background fills on hover) also read a touch bolder on hover. A hairline
+   stroke, not font-weight: a heavier weight widens the letters and would shift the chips after it;
+   the stroke only paints. Keep it under ~0.4px or the letters start to blur. */
+.conv-head .conv-client-btn,
+.conv-head .conv-add-lead,
+.conv-head .conv-next-steps,
+.conv-head .conv-appt--button {
+    -webkit-text-stroke: 0 currentColor;
+    transition: background 0.12s, -webkit-text-stroke-width 0.12s;
+}
+
+.conv-head .conv-client-btn:hover,
+.conv-head .conv-add-lead:hover,
+.conv-head .conv-next-steps:hover,
+.conv-head .conv-appt--button:hover {
+    -webkit-text-stroke-width: 0.3px;
+}
+
+/* lead and agent chips stay white whatever the row's hover/open background is */
+.conv-head .conv-client,
+.conv-head .conv-client-btn:not(:hover),
+.conv-head .conv-agent {
+    background: var(--white);
+}
+
+.conv-head .conv-add-lead,
+.conv-head .conv-appt {
+    padding-left: var(--space-12);
+    padding-right: var(--space-12);
+}
+
+.conv-head .conv-avatar {
+    width: 22px;
+    height: 22px;
+    font-size: 10px;
+}
+
+/* next steps mirrors the lead chip: 12px on the text side; with a count, the count takes the
+   avatar's place on the right (22px, 4px from the edge) */
+.conv-head .conv-next-steps {
+    padding-left: var(--space-12);
+    padding-right: var(--space-12);
+}
+
+.conv-head .conv-next-steps--count {
+    padding-right: var(--space-4);
+}
+
+.conv-head .conv-next-steps-count {
+    width: 22px;
+    min-width: 22px;
+    height: 22px;
+    margin-left: 0;
+    padding: 0;
+    font-size: 10px;
+}
+
 /* ===== Responsive — tablet ===== */
 @media (max-width: 1280px) {
     .conv-head {
-        padding: var(--space-8) var(--space-16);
-        gap: var(--space-12);
-    }
-
-    .conv-time-col {
-        width: 72px;
+        grid-template-columns: 76px minmax(0, 1fr) auto auto;
+        column-gap: var(--space-12);
     }
 
     .conv-tabs {
@@ -705,18 +1262,26 @@
 
 /* ===== Responsive — mobile ===== */
 @media (max-width: 640px) {
+    /* Date · time + caret, then the summary, the chips, and Smart Capture */
     .conv-head {
-        flex-wrap: wrap;
-        gap: 0;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+            "when    toggle"
+            "summary summary"
+            "meta    meta"
+            "side    side";
+        column-gap: var(--space-8);
     }
 
-    .conv-time-col {
-        display: none;
+    .conv-when {
+        flex-direction: row;
+        align-items: baseline;
+        gap: var(--space-4);
+        margin-right: 0;
     }
 
-    .conv-main {
-        order: 1;
-        margin-bottom: 6px;
+    .conv-time::before {
+        content: '· ';
     }
 
     .conv-summary {
@@ -724,27 +1289,11 @@
     }
 
     .conv-toggle {
-        order: 1;
-        align-items: flex-start;
+        align-self: start;
     }
 
-    /* Signals pill drops to its own full-width row */
-    .conv-meter-wrapper {
-        order: 2;
-        width: 100%;
-        padding-top: var(--space-8);
-    }
-
-    .conv-time-inline {
-        display: inline;
-    }
-
-    .conv-meta-sep--after-time {
-        display: flex;
-    }
-
-    .conv-cue-time {
-        width: 64px;
+    .conv-side {
+        justify-content: flex-start;
     }
 
     .conv-sc-grid,
