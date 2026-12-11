@@ -1,9 +1,5 @@
-import clsx from 'clsx';
-import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@/components/ui/tooltip';
 import type { ConversationAppointment } from '@/types/coach';
-import { appointmentChip, type AppointmentStatus } from '../utils/appointmentLabel';
-
-const STATUS_LABEL: Record<AppointmentStatus, string> = { upcoming: 'Upcoming', today: 'Today', past: 'Past' };
+import { bookedReason } from '../utils/appointmentLabel';
 
 // The prototype's calendar glyph (heavier stroke than the Phosphor one)
 const CalendarIcon = () => (
@@ -16,62 +12,37 @@ const CalendarIcon = () => (
 interface Props {
     appointments: ConversationAppointment[] | null | undefined;
     appointmentBooked: boolean | null;
+    /** Opens the conversation on Smart Capture with the Appointment card in focus. */
+    onOpen: () => void;
 }
 
 /**
- * SAYSO-712: the appointment under the Smart Capture balls (prototype option B, read-only for now;
- * edit / remove / Undo come with part 2). Green when upcoming, solid green today, gray when past;
- * +N when the call has more dates, and hovering lists them all in order.
+ * SAYSO-715: "Appointment booked · Showing", green, when the call booked an appointment. No date,
+ * time or time zone until each company sets its market time zone: the dated chip, the list and
+ * add to calendar come back with SAYSO-770 (appointmentChip in ../utils/appointmentLabel).
  */
-export default function AppointmentChip({ appointments, appointmentBooked }: Props) {
-    const chip = appointmentChip(appointments);
+export default function AppointmentChip({ appointments, appointmentBooked, onOpen }: Props) {
+    if (!appointmentBooked) return null;
 
-    // Older and legacy calls: a booked flag without a date.
-    if (!chip) {
-        return appointmentBooked
-            ? <span className="conv-appt conv-appt--upcoming"><CalendarIcon />Appt booked</span>
-            : null;
-    }
-
-    const { primary, more, items } = chip;
-    const body = (
-        <span
-            className={clsx('conv-appt', `conv-appt--${primary.status}`)}
-            onClick={e => e.stopPropagation()}
+    const reason = bookedReason(appointments);
+    return (
+        <button
+            type="button"
+            className="conv-appt conv-appt--upcoming conv-appt--button"
+            onClick={e => {
+                e.stopPropagation();
+                onOpen();
+            }}
+            onKeyDown={e => e.stopPropagation()}
         >
             <CalendarIcon />
-            <span>{primary.day} · {primary.time}</span>
-            <span className="conv-appt-dot">·</span>
-            <span className="conv-appt-reason">{primary.reason}</span>
-            {more > 0 && <span className="conv-appt-more">+{more}</span>}
-        </span>
-    );
-
-    if (more === 0) return body;
-
-    return (
-        <TooltipProvider delayDuration={100}>
-            <Tooltip>
-                <TooltipTrigger asChild>{body}</TooltipTrigger>
-                <TooltipContent side="bottom" align="end" sideOffset={6} className="conv-appt-list">
-                    <div className="conv-appt-list-head">{items.length} dates, in order</div>
-                    <ul>
-                        {items.map(item => (
-                            <li
-                                key={item.id}
-                                className={clsx('conv-appt-item', `conv-appt-item--${item.status}`, item.id === primary.id && 'conv-appt-item--primary')}
-                            >
-                                <span className="conv-appt-item-dot" />
-                                <span className="conv-appt-item-main">
-                                    <b>{item.day} · {item.time}</b>
-                                    <span>{item.reason}</span>
-                                </span>
-                                <span className="conv-appt-item-status">{STATUS_LABEL[item.status]}</span>
-                            </li>
-                        ))}
-                    </ul>
-                </TooltipContent>
-            </Tooltip>
-        </TooltipProvider>
+            <span>Appointment booked</span>
+            {reason && (
+                <>
+                    <span className="conv-appt-dot">·</span>
+                    <span className="conv-appt-reason">{reason}</span>
+                </>
+            )}
+        </button>
     );
 }

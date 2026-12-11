@@ -60,6 +60,19 @@ export interface ConversationAppointment {
   calendarReady: boolean;
 }
 
+/**
+ * SAYSO-678: one post-call next step (homework either side committed to). The server returns only
+ * the visible ones (not removed, confidence above 0.7); the web app shows `task` for now.
+ */
+export interface ConversationNextStep {
+  id: string;
+  owner: 'agent' | 'lead';
+  task: string;
+  kind: string;
+  due: string | null;
+  localDate: string | null;
+}
+
 export interface ConversationOwner {
   accountId: string;
   name: string | null;
@@ -89,6 +102,8 @@ export interface ConversationItem {
   smart_capture_status?: 'reviewing' | 'ready';
   /** SAYSO-712: post-call appointment list; null/absent = never extracted (older or legacy sessions). */
   appointments?: ConversationAppointment[] | null;
+  /** SAYSO-678: post-call next steps; null/absent = never extracted, or still reviewing. */
+  next_steps?: ConversationNextStep[] | null;
   owner?: ConversationOwner | null;
 }
 

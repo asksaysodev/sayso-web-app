@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import dayjs from 'dayjs'
 import type { ConversationAppointment } from '@/types/coach'
-import { appointmentChip } from './appointmentLabel'
+import { appointmentChip, bookedReason } from './appointmentLabel'
 
 // Prototype rules (option B): status by day, the chip shows the next date today or later, else the
 // most recent past one; +N counts the rest. "Today" in these tests = Tue, Dec 1 2026.
@@ -40,4 +40,18 @@ test('no dated appointment: null', () => {
   expect(appointmentChip([appt('a', null, null)], TODAY)).toBeNull()
   expect(appointmentChip(null, TODAY)).toBeNull()
   expect(appointmentChip([], TODAY)).toBeNull()
+})
+
+// SAYSO-715: "Appointment booked · <reason>", no dates
+test('booked reason: from the first item with a day, not the first item', () => {
+  expect(bookedReason([appt('a', null, null, 'call'), appt('b', '2026-12-03', null, 'showing')])).toBe('Showing')
+  expect(bookedReason([appt('a', '2026-12-03', '10:00', 'listing_appointment')])).toBe('Listing appointment')
+  expect(bookedReason([appt('a', '2026-12-03', null, 'send_and_follow_up')])).toBe('Follow-up')
+})
+
+test('booked reason: none for "other", an undated list or no list', () => {
+  expect(bookedReason([appt('a', '2026-12-03', null, 'other')])).toBeNull()
+  expect(bookedReason([appt('a', null, null, 'showing')])).toBeNull()
+  expect(bookedReason(null)).toBeNull()
+  expect(bookedReason(undefined)).toBeNull()
 })

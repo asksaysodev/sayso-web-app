@@ -3,15 +3,17 @@ import { ConversationItem } from '@/types/coach';
 import { getProvider } from '@/hooks/integrations/crm/providers/registry';
 import { LPMAMA_CONFIG, CAPTURE_DISPLAY_ORDER } from '../../constants/lpmama';
 import useUpdateSmartCaptures from '../../hooks/useUpdateSmartCaptures';
-import LpmamaCard from '../LpmamaCard';
+import LpmamaCard, { type FocusRequest } from '../LpmamaCard';
 import CrmResyncModal from '../CrmResyncModal';
 
 interface Props {
     conversation: ConversationItem;
     canEdit: boolean;
+    /** Scroll to this topic's card and highlight it (the row's appointment chip asks for 'appointment'). */
+    focusRequest?: FocusRequest | null;
 }
 
-export default function SmartCaptureTab({ conversation, canEdit }: Props) {
+export default function SmartCaptureTab({ conversation, canEdit, focusRequest }: Props) {
     const [resyncOpen, setResyncOpen] = useState(false);
     const { updateSmartCaptures } = useUpdateSmartCaptures();
 
@@ -57,9 +59,7 @@ export default function SmartCaptureTab({ conversation, canEdit }: Props) {
                         field={fieldByKey[key]}
                         value={byTopic[key] ?? ''}
                         canEdit={canEdit}
-                        badge={key === 'appointment' && conversation.appointment_booked
-                            ? <span className="conv-sc-booked">Booked</span>
-                            : undefined}
+                        focusRequest={focusRequest?.topic === key ? focusRequest : null}
                         onSave={content => saveTopic(key, content)}
                     />
                 ))}

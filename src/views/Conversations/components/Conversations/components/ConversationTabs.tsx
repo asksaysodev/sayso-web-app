@@ -1,6 +1,6 @@
-export type ConversationTab = 'Cue' | 'Smart Capture' | 'Pulse';
+export type ConversationTab = 'Cue' | 'Smart Capture' | 'Pulse' | 'Next Steps';
 
-const TABS: ConversationTab[] = ['Smart Capture', 'Cue', 'Pulse'];
+const TABS: ConversationTab[] = ['Smart Capture', 'Next Steps', 'Pulse', 'Cue'];
 
 interface Props {
     value: ConversationTab;

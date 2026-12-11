@@ -22,11 +22,11 @@ export default function CueTab({ insights, canRate }: Props) {
     };
 
     return (
-        <div className="conv-cue-list">
+        <ul className="conv-cue-list">
             {insights.map(insight => {
                 const rating = insight.rating as InsightRating;
                 return (
-                    <div key={insight.id} className="conv-cue-row">
+                    <li key={insight.id} className="conv-cue-row">
                         <span className="conv-cue-time">{dayjs(insight.created_at).format('hh:mm a')}</span>
                         <span className="conv-cue-text">{insight.message}</span>
                         {canRate && (
@@ -47,9 +47,9 @@ export default function CueTab({ insights, canRate }: Props) {
                                 </button>
                             </div>
                         )}
-                    </div>
+                    </li>
                 );
             })}
-        </div>
+        </ul>
     );
 }
