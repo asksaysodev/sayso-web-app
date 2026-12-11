@@ -108,7 +108,7 @@
     grid-area: when;
     display: flex;
     flex-direction: column;
-    align-items: flex-end;
+    align-items: flex-start;
     gap: var(--space-2);
     /* 4px on top of the column gap, only between the date and the summary */
     margin-right: var(--space-4);
@@ -167,23 +167,12 @@
     color: var(--text-secondary);
 }
 
-/* Mobile-only inline time — hidden on desktop */
-.conv-time-inline {
-    display: none;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-}
-
 .conv-meta-sep {
     flex: none;
     width: 1px;
     height: 20px;
     margin: 0 var(--space-8);
     background: var(--surface-border);
-}
-
-.conv-meta-sep--after-time {
-    display: none;
 }
 
 .conv-client {
@@ -943,9 +932,36 @@
 
 .conv-signals-item--pending,
 .conv-signals--bare .conv-signals-item--pending {
+    border-color: transparent;
     background: linear-gradient(90deg, #f5f5f5 0%, #fafafa 50%, #f5f5f5 100%);
     background-size: 200% 100%;
     animation: shimmer 2s ease-in-out infinite;
+}
+
+/* A new conversation while its summary and review run: placeholders the size of what replaces them */
+.conv-skel {
+    display: inline-block;
+    background: linear-gradient(90deg, #f5f5f5 0%, #fafafa 50%, #f5f5f5 100%);
+    background-size: 200% 100%;
+    animation: shimmer 2s ease-in-out infinite;
+}
+
+.conv-summary--skeleton {
+    display: flex;
+    align-items: center;
+    height: 1lh;
+}
+
+.conv-skel--summary {
+    width: 60%;
+    height: 20px;
+    border-radius: 6px;
+}
+
+.conv-skel--chip {
+    width: 140px;
+    height: var(--conv-chip-h);
+    border-radius: var(--radius-full);
 }
 
 .conv-sc-val {
@@ -1102,19 +1118,19 @@
     color: var(--text-secondary);
 }
 
-/* ===== Smart Capture + Pulse cards — desktop & tablet (mobile keeps its own sizing) ===== */
+/* ===== Smart Capture, Pulse and Next Steps values: one size on every screen ===== */
+.conv-sc-val,
+.conv-pulse-val,
+.conv-ns-list {
+    font-size: var(--text-body-lg-size);
+    line-height: normal;
+    letter-spacing: normal;
+}
+
 @media (min-width: 641px) {
     .conv-sc-card,
     .conv-pulse-card {
         min-height: 150px;
-    }
-
-    .conv-sc-val,
-    .conv-pulse-val,
-    .conv-ns-list {
-        font-size: var(--text-body-lg-size);
-        line-height: normal;
-        letter-spacing: normal;
     }
 }
 
@@ -1246,18 +1262,26 @@
 
 /* ===== Responsive — mobile ===== */
 @media (max-width: 640px) {
-    /* Summary + caret, then the chips (with the time inline), then Smart Capture */
+    /* Date · time + caret, then the summary, the chips, and Smart Capture */
     .conv-head {
         grid-template-columns: minmax(0, 1fr) auto;
         grid-template-areas:
-            "summary toggle"
+            "when    toggle"
+            "summary summary"
             "meta    meta"
             "side    side";
         column-gap: var(--space-8);
     }
 
     .conv-when {
-        display: none;
+        flex-direction: row;
+        align-items: baseline;
+        gap: var(--space-4);
+        margin-right: 0;
+    }
+
+    .conv-time::before {
+        content: '· ';
     }
 
     .conv-summary {
@@ -1270,14 +1294,6 @@
 
     .conv-side {
         justify-content: flex-start;
-    }
-
-    .conv-time-inline {
-        display: inline;
-    }
-
-    .conv-meta-sep--after-time {
-        display: flex;
     }
 
     .conv-sc-grid,

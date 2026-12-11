@@ -19,7 +19,6 @@ import AddLeadDropdown from './components/AddLeadDropdown';
 import useAttachConversationLead from './hooks/useAttachConversationLead';
 import './styles/ConversationCollapsibleItem.css';
 import useCrmConnection from '@/hooks/integrations/crm/useCrmConnection';
-import ConversationPending from './ConversationPending';
 import displayName from '@/utils/displayName';
 
 /** Animate UI's disclosure animation runs 0.35s; the Appointment card waits that long to scroll. */
@@ -43,13 +42,16 @@ export default function ConversationCollapsibleItem({ conversation, isOpen, isOw
 	const isPendingSummary = conversation.summary === 'Creating conversation summary';
     const ownerName = conversation.owner ? displayName(conversation.owner) : null;
     const isReviewing = conversation.smart_capture_status === 'reviewing';
+    // Right after the call: summary, chips and balls load as one skeleton and appear together, even
+    // if the summary lands before the review.
+    const isProcessing = isReviewing || isPendingSummary;
     const canAssignLead = isOwn && isConnected;
     const hasLeadChip = canAssignLead || (!isOwn && !!conversation.crm_lead_name);
     const hasPeople = hasLeadChip || !!ownerName;
     const nextSteps = conversation.next_steps ?? [];
     const hasNextSteps = nextSteps.length > 0;
     // The review may still change the appointment, so nothing shows until it's done.
-    const hasAppointment = !isReviewing && !!conversation.appointment_booked;
+    const hasAppointment = !isProcessing && !!conversation.appointment_booked;
 
     // The chip opens the conversation straight on its Next Steps tab.
     const openNextSteps = () => {
@@ -85,15 +87,12 @@ export default function ConversationCollapsibleItem({ conversation, isOpen, isOw
                 </div>
 
                 <div className="conv-summary-cell">
-                    {isPendingSummary
-                        ? <ConversationPending />
+                    {isProcessing
+                        ? <div className="conv-summary conv-summary--skeleton" aria-busy="true" aria-label="Creating summary"><span className="conv-skel conv-skel--summary" /></div>
                         : <div className="conv-summary">{conversation.summary ?? 'No summary available.'}</div>}
                 </div>
 
                 <div className="conv-meta">
-                    <span className="conv-time-inline">{time} · {date}</span>
-                    <span className="conv-meta-sep conv-meta-sep--after-time" />
-
                     {!isOwn && conversation.crm_lead_name && (
                         <span className="conv-client">
                             <Avatar name={conversation.crm_lead_name} />
@@ -133,6 +132,10 @@ export default function ConversationCollapsibleItem({ conversation, isOpen, isOw
                     )}
 
                     {/* Three groups, a divider between any two that show: people | next steps | appointment */}
+                    {/* Next steps and the appointment come from the review: one placeholder chip until then */}
+                    {isProcessing && hasPeople && <span className="conv-meta-sep conv-meta-sep--group" aria-hidden />}
+                    {isProcessing && <span className="conv-skel conv-skel--chip" aria-hidden />}
+
                     {hasNextSteps && hasPeople && <span className="conv-meta-sep conv-meta-sep--group" aria-hidden />}
                     <NextStepsChip count={nextSteps.length} onOpen={openNextSteps} />
 
@@ -148,7 +151,7 @@ export default function ConversationCollapsibleItem({ conversation, isOpen, isOw
                 <div className="conv-side">
                     <ConversationSignalsPill
                         smartCaptures={conversation.smart_captures ?? []}
-                        reviewing={isReviewing}
+                        reviewing={isProcessing}
                         onOpen={openSmartCapture}
                     />
                 </div>
@@ -166,7 +169,7 @@ export default function ConversationCollapsibleItem({ conversation, isOpen, isOw
                     {activeTab === 'Cue' && <CueTab insights={conversation.insights ?? []} canRate={isOwn} />}
                     {activeTab === 'Smart Capture' && <SmartCaptureTab conversation={conversation} canEdit={isOwn} focusRequest={focusRequest} />}
                     {activeTab === 'Pulse' && <PulseTab pulse={pulse} />}
-                    {activeTab === 'Next Steps' && <NextStepsTab nextSteps={nextSteps} isOwn={isOwn} />}
+                    {activeTab === 'Next Steps' && <NextStepsTab nextSteps={nextSteps} isOwn={isOwn} reviewing={isReviewing} />}
                 </div>
             </Collapsible.Panel>
         </Collapsible.Root>

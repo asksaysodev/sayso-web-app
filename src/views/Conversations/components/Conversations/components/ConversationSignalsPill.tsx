@@ -21,7 +21,7 @@ export default function ConversationSignalsPill({ smartCaptures, reviewing = fal
         return (
             <div className="conv-signals conv-signals--bare" aria-busy="true">
                 {LPMAMA_CONFIG.map(field => (
-                    <span key={field.key} className="conv-signals-item conv-signals-item--pending">{field.letter}</span>
+                    <span key={field.key} className="conv-signals-item conv-signals-item--pending" />
                 ))}
             </div>
         );
