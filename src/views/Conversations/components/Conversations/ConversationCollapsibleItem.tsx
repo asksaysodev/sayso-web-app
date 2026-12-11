@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import dayjs from 'dayjs';
+import { Collapsible } from '@animate-ui/react/primitives/base-ui/collapsible';
+import type { FocusRequest } from './components/LpmamaCard';
 import { PiCaretDown } from 'react-icons/pi';
 import AppointmentChip from './components/AppointmentChip';
 import { Pencil, UserPlus } from 'lucide-react';
@@ -20,6 +22,9 @@ import useCrmConnection from '@/hooks/integrations/crm/useCrmConnection';
 import ConversationPending from './ConversationPending';
 import displayName from '@/utils/displayName';
 
+/** Animate UI's disclosure animation runs 0.35s; the Appointment card waits that long to scroll. */
+const EXPAND_MS = 350;
+
 interface Props {
     conversation: ConversationItem;
     isOpen: boolean;
@@ -39,7 +44,12 @@ export default function ConversationCollapsibleItem({ conversation, isOpen, isOw
     const ownerName = conversation.owner ? displayName(conversation.owner) : null;
     const isReviewing = conversation.smart_capture_status === 'reviewing';
     const canAssignLead = isOwn && isConnected;
+    const hasLeadChip = canAssignLead || (!isOwn && !!conversation.crm_lead_name);
+    const hasPeople = hasLeadChip || !!ownerName;
     const nextSteps = conversation.next_steps ?? [];
+    const hasNextSteps = nextSteps.length > 0;
+    // The review may still change the appointment, so nothing shows until it's done.
+    const hasAppointment = !isReviewing && !!conversation.appointment_booked;
 
     // The chip opens the conversation straight on its Next Steps tab.
     const openNextSteps = () => {
@@ -47,8 +57,19 @@ export default function ConversationCollapsibleItem({ conversation, isOpen, isOw
         if (!isOpen) onToggle();
     };
 
+    // The appointment chip and the Smart Capture balls open Smart Capture with that topic's card in
+    // focus (an open row just switches tab). A new object on every click, so clicking again focuses
+    // the card again. A closed row first has to expand: the card waits for that, so it doesn't
+    // scroll toward a moving target.
+    const [focusRequest, setFocusRequest] = useState<FocusRequest | null>(null);
+    const openSmartCapture = (topic: string) => {
+        setActiveTab('Smart Capture');
+        setFocusRequest({ topic, delayMs: isOpen ? 0 : EXPAND_MS });
+        if (!isOpen) onToggle();
+    };
+
     return (
-        <div className={`conv-item${isOpen ? ' conv-item-open' : ''}`}>
+        <Collapsible.Root open={isOpen} className={`conv-item${isOpen ? ' conv-item-open' : ''}`}>
             <div
                 className="conv-head"
                 role="button"
@@ -58,8 +79,10 @@ export default function ConversationCollapsibleItem({ conversation, isOpen, isOw
             >
                 {/* Two rows on a grid: date · summary · Smart Capture on the first, time · chips ·
                     appointment on the second, each row sharing one baseline. */}
-                <span className="conv-date">{date}</span>
-                <span className="conv-time">{time}</span>
+                <div className="conv-when">
+                    <span className="conv-date">{date}</span>
+                    <span className="conv-time">{time}</span>
+                </div>
 
                 <div className="conv-summary-cell">
                     {isPendingSummary
@@ -102,23 +125,32 @@ export default function ConversationCollapsibleItem({ conversation, isOpen, isOw
                         }}
                     />}
 
-                    {ownerName && <span className="conv-agent">{ownerName}</span>}
+                    {ownerName && (
+                        <span className="conv-agent">
+                            <Avatar name={ownerName} />
+                            {isOwn ? `${ownerName} (you)` : ownerName}
+                        </span>
+                    )}
 
+                    {/* Three groups, a divider between any two that show: people | next steps | appointment */}
+                    {hasNextSteps && hasPeople && <span className="conv-meta-sep conv-meta-sep--group" aria-hidden />}
                     <NextStepsChip count={nextSteps.length} onOpen={openNextSteps} />
+
+                    {hasAppointment && (hasPeople || hasNextSteps) && (
+                        <span className="conv-meta-sep conv-meta-sep--group" aria-hidden />
+                    )}
+                    {hasAppointment && (
+                        <AppointmentChip appointments={conversation.appointments} appointmentBooked={conversation.appointment_booked} onOpen={() => openSmartCapture('appointment')} />
+                    )}
                 </div>
 
-                <div className="conv-signals-cell">
+                {/* Smart Capture balls: their own column, centered on the two rows */}
+                <div className="conv-side">
                     <ConversationSignalsPill
                         smartCaptures={conversation.smart_captures ?? []}
                         reviewing={isReviewing}
+                        onOpen={openSmartCapture}
                     />
-                </div>
-
-                <div className="conv-appt-cell">
-                    {/* The review may still change the appointment, so nothing shows until it's done. */}
-                    {!isReviewing && (
-                        <AppointmentChip appointments={conversation.appointments} appointmentBooked={conversation.appointment_booked} />
-                    )}
                 </div>
 
                 <span className="conv-toggle">
@@ -126,17 +158,17 @@ export default function ConversationCollapsibleItem({ conversation, isOpen, isOw
                 </span>
             </div>
 
-            {isOpen && (
-                <div className="conv-body">
-                    <ConversationTabs value={activeTab} onChange={setActiveTab} />
-                    <div className="conv-tabbody">
-                        {activeTab === 'Cue' && <CueTab insights={conversation.insights ?? []} canRate={isOwn} />}
-                        {activeTab === 'Smart Capture' && <SmartCaptureTab conversation={conversation} canEdit={isOwn} />}
-                        {activeTab === 'Pulse' && <PulseTab pulse={pulse} />}
-                        {activeTab === 'Next Steps' && <NextStepsTab nextSteps={nextSteps} />}
-                    </div>
+            {/* Animate UI collapsible: the panel grows from 0 to its height and fades in, and on close
+                stays mounted until it has shrunk away. It follows the OS reduce-motion setting. */}
+            <Collapsible.Panel className="conv-body">
+                <ConversationTabs value={activeTab} onChange={setActiveTab} />
+                <div className="conv-tabbody">
+                    {activeTab === 'Cue' && <CueTab insights={conversation.insights ?? []} canRate={isOwn} />}
+                    {activeTab === 'Smart Capture' && <SmartCaptureTab conversation={conversation} canEdit={isOwn} focusRequest={focusRequest} />}
+                    {activeTab === 'Pulse' && <PulseTab pulse={pulse} />}
+                    {activeTab === 'Next Steps' && <NextStepsTab nextSteps={nextSteps} isOwn={isOwn} />}
                 </div>
-            )}
-        </div>
+            </Collapsible.Panel>
+        </Collapsible.Root>
     );
 }
