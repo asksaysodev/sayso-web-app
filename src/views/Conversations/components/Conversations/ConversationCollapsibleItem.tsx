@@ -49,7 +49,7 @@ export default function ConversationCollapsibleItem({ conversation, isOpen, isOw
     const hasLeadChip = canAssignLead || (!isOwn && !!conversation.crm_lead_name);
     const hasPeople = hasLeadChip || !!ownerName;
     const nextSteps = conversation.next_steps ?? [];
-    const hasNextSteps = nextSteps.length > 0;
+    const hasNextSteps = !isProcessing && nextSteps.length > 0;
     // The review may still change the appointment, so nothing shows until it's done.
     const hasAppointment = !isProcessing && !!conversation.appointment_booked;
 
@@ -70,14 +70,25 @@ export default function ConversationCollapsibleItem({ conversation, isOpen, isOw
         if (!isOpen) onToggle();
     };
 
+    // A focus request is used once. Smart Capture remounts on a tab switch or a reopen, and a kept
+    // request would scroll to and flash its card again; clicks by the user clear it.
+    const toggle = () => {
+        setFocusRequest(null);
+        onToggle();
+    };
+    const changeTab = (tab: ConversationTab) => {
+        setFocusRequest(null);
+        setActiveTab(tab);
+    };
+
     return (
         <Collapsible.Root open={isOpen} className={`conv-item${isOpen ? ' conv-item-open' : ''}`}>
             <div
                 className="conv-head"
                 role="button"
                 tabIndex={0}
-                onClick={onToggle}
-                onKeyDown={e => (e.key === 'Enter' || e.key === ' ') ? onToggle() : undefined}
+                onClick={toggle}
+                onKeyDown={e => (e.key === 'Enter' || e.key === ' ') ? toggle() : undefined}
             >
                 {/* Two rows on a grid: date · summary · Smart Capture on the first, time · chips ·
                     appointment on the second, each row sharing one baseline. */}
@@ -137,7 +148,7 @@ export default function ConversationCollapsibleItem({ conversation, isOpen, isOw
                     {isProcessing && <span className="conv-skel conv-skel--chip" aria-hidden />}
 
                     {hasNextSteps && hasPeople && <span className="conv-meta-sep conv-meta-sep--group" aria-hidden />}
-                    <NextStepsChip count={nextSteps.length} onOpen={openNextSteps} />
+                    {hasNextSteps && <NextStepsChip count={nextSteps.length} onOpen={openNextSteps} />}
 
                     {hasAppointment && (hasPeople || hasNextSteps) && (
                         <span className="conv-meta-sep conv-meta-sep--group" aria-hidden />
@@ -164,7 +175,7 @@ export default function ConversationCollapsibleItem({ conversation, isOpen, isOw
             {/* Animate UI collapsible: the panel grows from 0 to its height and fades in, and on close
                 stays mounted until it has shrunk away. It follows the OS reduce-motion setting. */}
             <Collapsible.Panel className="conv-body">
-                <ConversationTabs value={activeTab} onChange={setActiveTab} />
+                <ConversationTabs value={activeTab} onChange={changeTab} />
                 <div className="conv-tabbody">
                     {activeTab === 'Cue' && <CueTab insights={conversation.insights ?? []} canRate={isOwn} />}
                     {activeTab === 'Smart Capture' && <SmartCaptureTab conversation={conversation} canEdit={isOwn} focusRequest={focusRequest} />}
