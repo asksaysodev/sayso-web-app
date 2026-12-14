@@ -9,7 +9,6 @@ import App from './App'
 vi.mock('@sentry/react', () => ({ addBreadcrumb: vi.fn(), captureException: vi.fn() }))
 vi.mock('./config/supabase', () => ({ supabase: { auth: { verifyOtp: vi.fn() } } }))
 vi.mock('./Providers', () => ({ default: ({ children }: { children: React.ReactNode }) => children }))
-vi.mock('./components/guards/StagingGuard', () => ({ default: ({ children }: { children: React.ReactNode }) => children }))
 vi.mock('./components/StagingBanner', () => ({ default: () => null }))
 vi.mock('./components/SaysoLoader', () => ({ default: () => null }))
 vi.mock('./AppRoutes', () => ({
