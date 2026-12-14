@@ -2,7 +2,6 @@
 import './styles/Dashboard.css';
 import Providers from './Providers';
 import AppRoutes from './AppRoutes';
-import StagingGuard from './components/guards/StagingGuard';
 import StagingBanner from './components/StagingBanner';
 import { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -94,11 +93,9 @@ function App() {
     <Providers>
       <StagingBanner />
       <div className='App'>
-        <StagingGuard>
-          <RequestedPathContext value={location.pathname + location.search}>
-            <AppRoutes />
-          </RequestedPathContext>
-        </StagingGuard>
+        <RequestedPathContext value={location.pathname + location.search}>
+          <AppRoutes />
+        </RequestedPathContext>
       </div>
     </Providers>
   );
