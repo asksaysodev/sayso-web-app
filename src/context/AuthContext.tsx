@@ -65,17 +65,20 @@ const ACCOUNT_FETCH_ATTEMPTS = 3
 const ACCOUNT_RETRY_BASE_DELAY_MS = 500
 
 /**
- * Ends the session on this device even when Supabase can't: every signOut scope calls the
- * server first and keeps the session if that fails (offline, 5xx, timeout, expired token that
- * can't refresh), which made a failed sign-out look successful until the next reload (SAYSO-644).
+ * Ends the session on this device even when Supabase can't: signOut calls the server first and
+ * keeps the session if that fails (offline, 5xx, timeout, expired token that can't refresh),
+ * which made a failed sign-out look successful until the next reload (SAYSO-644).
  * Throws only if clearing storage does.
+ *
+ * Always scope 'local': 'global' revoked every session the user had, so signing out here also
+ * signed them out of the desktop app, which then couldn't start Cue (SAYSO-792).
  */
-const endSessionOnDevice = async (scope: 'global' | 'local'): Promise<void> => {
-  const { error } = await supabase.auth.signOut({ scope }).catch((thrown: unknown) => ({ error: thrown }))
+const endSessionOnDevice = async (): Promise<void> => {
+  const { error } = await supabase.auth.signOut({ scope: 'local' }).catch((thrown: unknown) => ({ error: thrown }))
   if (!error) return
 
   clearStoredSession()
-  Sentry.captureException(error, { level: 'warning', tags: { flow: 'signout', scope, fallback: 'storage' } })
+  Sentry.captureException(error, { level: 'warning', tags: { flow: 'signout', fallback: 'storage' } })
 
   // With no stored session this makes no request: it emits SIGNED_OUT and tells other tabs.
   const reportBroadcastError = (broadcastError: unknown) =>
@@ -321,7 +324,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     setSignedOutByUser(true);
 
     try {
-      await endSessionOnDevice('global');
+      await endSessionOnDevice();
     } catch (error) {
       setSignedOutByUser(false);
       Sentry.captureException(error);
@@ -343,7 +346,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const signOutLocally = async (): Promise<boolean> => {
     try {
-      await endSessionOnDevice('local');
+      await endSessionOnDevice();
     } catch (error) {
       Sentry.captureException(error);
       return false;
