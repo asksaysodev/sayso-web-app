@@ -78,7 +78,7 @@ const endSessionOnDevice = async (): Promise<void> => {
   if (!error) return
 
   clearStoredSession()
-  Sentry.captureException(error, { level: 'warning', tags: { flow: 'signout', fallback: 'storage' } })
+  Sentry.captureException(error, { level: 'warning', tags: { flow: 'signout', scope: 'local', fallback: 'storage' } })
 
   // With no stored session this makes no request: it emits SIGNED_OUT and tells other tabs.
   const reportBroadcastError = (broadcastError: unknown) =>
