@@ -240,6 +240,13 @@ test('the next sign-in clears the flag', async () => {
   expect(state()).toEqual({ signedIn: true, signedOutByUser: false })
 })
 
+test('signing out ends only this browser session, not the desktop app or other devices', async () => {
+  vi.mocked(supabase.auth.signOut).mockResolvedValue({ error: null })
+  await clickSignOut()
+  expect(supabase.auth.signOut).toHaveBeenCalledTimes(1)
+  expect(supabase.auth.signOut).toHaveBeenCalledWith({ scope: 'local' })
+})
+
 test.each([
   ['returns an error', () => Promise.resolve({ error: new Error('offline') })],
   ['throws', () => Promise.reject(new Error('lock timeout'))],
