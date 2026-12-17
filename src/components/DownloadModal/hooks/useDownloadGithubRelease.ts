@@ -14,13 +14,22 @@ interface FetchedRelease {
     version: string | null;
 }
 
+/** Newest first, as GitHub lists them. Never falls back to production: a staging login fails there. */
+const findStagingRelease = (releases: unknown) =>
+    Array.isArray(releases)
+        ? releases.find(r => typeof r?.tag_name === 'string' && r.tag_name.endsWith('-staging'))
+        : undefined;
+
 const fetchRelease = async (): Promise<FetchedRelease> => {
     try {
-        const res = await fetch(GITHUB_RELEASES_API);
+        const isStaging = import.meta.env.VITE_APP_ENV === 'staging';
+        // "latest" skips pre-releases, and every staging build is one: look it up in the list.
+        const res = await fetch(`${GITHUB_RELEASES_API}${isStaging ? '?per_page=30' : '/latest'}`);
         if (!res.ok) throw new Error(`GitHub release fetch failed with status ${res.status}`);
 
-        const data = await res.json();
-        if (!Array.isArray(data.assets)) throw new Error('GitHub release payload has no assets');
+        const payload = await res.json();
+        const data = isStaging ? findStagingRelease(payload) : payload;
+        if (!Array.isArray(data?.assets)) throw new Error('GitHub release payload has no assets');
 
         const assets: ReleaseAsset[] = data.assets.filter(
             (a: ReleaseAsset) => typeof a.name === 'string' && typeof a.browser_download_url === 'string'
