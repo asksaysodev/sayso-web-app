@@ -14,10 +14,15 @@ interface FetchedRelease {
     version: string | null;
 }
 
-/** Newest first, as GitHub lists them. Never falls back to production: a staging login fails there. */
+/**
+ * Newest by publish date, since GitHub's list order isn't reliable. Never falls back to
+ * production: a staging login fails there.
+ */
 const findStagingRelease = (releases: unknown) =>
     Array.isArray(releases)
-        ? releases.find(r => typeof r?.tag_name === 'string' && r.tag_name.endsWith('-staging'))
+        ? releases
+            .filter(r => typeof r?.tag_name === 'string' && r.tag_name.endsWith('-staging'))
+            .sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at))[0]
         : undefined;
 
 const fetchRelease = async (): Promise<FetchedRelease> => {

@@ -6,17 +6,18 @@ import { useDownloadGithubRelease } from './useDownloadGithubRelease';
 
 vi.mock('@/utils/reportApiError', () => ({ default: vi.fn() }));
 
-const release = (tag: string, prefix: string) => ({
+const release = (tag: string, prefix: string, publishedAt: string) => ({
     tag_name: tag,
+    published_at: publishedAt,
     assets: ['arm64-mac.dmg', 'x64-mac.dmg', 'x64-win.exe'].map(suffix => ({
         name: `${prefix}-${suffix}`,
         browser_download_url: `https://example.com/${tag}/${prefix}-${suffix}`,
     })),
 });
 
-const production = release('v1.4.3', 'Sayso-1.4.3');
-const staging = release('v1.4.5-staging', 'Sayso-Beta-1.4.5');
-const olderStaging = release('v1.4.4-staging', 'Sayso-Beta-1.4.4');
+const production = release('v1.4.3', 'Sayso-1.4.3', '2026-12-17T00:00:00Z');
+const staging = release('v1.4.5-staging', 'Sayso-Beta-1.4.5', '2026-12-16T00:00:00Z');
+const olderStaging = release('v1.4.4-staging', 'Sayso-Beta-1.4.4', '2026-12-15T00:00:00Z');
 
 const mockFetch = (body: unknown) => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => body });
@@ -47,9 +48,9 @@ describe('useDownloadGithubRelease', () => {
         expect(fetchMock.mock.calls[0][0]).toMatch(/\/releases\/latest$/);
     });
 
-    it('uses the newest staging release on staging, even when production is newer', async () => {
+    it('uses the newest staging release on staging, whatever order GitHub lists them in', async () => {
         vi.stubEnv('VITE_APP_ENV', 'staging');
-        mockFetch([production, staging, olderStaging]);
+        mockFetch([olderStaging, production, staging]);
         const { result } = render();
 
         await waitFor(() => expect(result.current.version).toBe('v1.4.5-staging'));
