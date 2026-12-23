@@ -2,13 +2,15 @@ import { createClient, processLock } from '@supabase/supabase-js'
 import { SUPABASE_STORAGE_KEY, fetchWithTimeout } from './authStorage'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
+// The new `sb_publishable_…` API key (SAYSO-817). No fallback to the retired VITE_SUPABASE_ANON_KEY;
+// `vite build` refuses a missing or legacy key (build/supabaseKeyGuard.ts).
+const supabasePublishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
 
-if (!supabaseUrl || !supabaseAnonKey) {
-  console.error('Supabase URL or Anon Key is missing. Make sure to set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in your .env file.');
+if (!supabaseUrl || !supabasePublishableKey) {
+  console.error('Supabase URL or publishable key is missing. Make sure to set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in your .env file.');
 }
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+export const supabase = createClient(supabaseUrl, supabasePublishableKey, {
   auth: {
     persistSession: true,
     storageKey: SUPABASE_STORAGE_KEY,

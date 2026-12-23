@@ -17,9 +17,16 @@ npm test         # vitest run (npm run test:watch to watch)
 
 PRs target `development`. `staging` and `main` only receive promotions. Every PR runs the `Validate` check (`.github/workflows/ci.yml`: lint, `tsc -b`, `npm test`), and it is required, next to Vercel's build.
 
+## Environment
+
+Vercel builds `main` as production and `staging` as staging; PR previews use the Preview environment. Each environment needs its own `VITE_*` variables (Vite inlines them at build time).
+
+- `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (`sb_publishable_…`) of the same Supabase project: `sayso-app` for production, `sayso-staging` for staging, Preview and local `.env`. Never the `sb_secret_…` key.
+- `VITE_SUPABASE_ANON_KEY` is retired (SAYSO-817), with no fallback. `vite build` fails when the publishable key is missing, is not `sb_publishable_…` or is a legacy `eyJ…` JWT, and when the bundle carries a legacy Supabase key (`build/supabaseKeyGuard.ts`). A leftover `VITE_SUPABASE_ANON_KEY` only warns; remove it.
+
 ## Testing
 
-Vitest with jsdom and Testing Library (`vitest.config.ts`, separate from `vite.config.ts` so tests never load the Sentry plugin). Tests live next to the code they cover as `*.test.ts` / `*.test.tsx`.
+Vitest with jsdom and Testing Library (`vitest.config.ts`, separate from `vite.config.ts` so tests never load the Sentry plugin). Tests live next to the code they cover as `*.test.ts` / `*.test.tsx` (`src/`, and `build/` for build-time plugins).
 
 Coverage is thin and deliberate. Write:
 
