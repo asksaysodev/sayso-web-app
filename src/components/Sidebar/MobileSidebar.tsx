@@ -1,4 +1,4 @@
-import * as DialogPrimitive from '@radix-ui/react-dialog';
+import { Drawer } from '@animate-ui/react/primitives/base-ui/drawer';
 import { Sheet } from '@/components/ds/Sheet';
 import SidebarContent from './SidebarContent';
 import './Sidebar.css';
@@ -11,7 +11,7 @@ interface Props {
 export default function MobileSidebar({ open, onOpenChange }: Props) {
     return (
         <Sheet open={open} onOpenChange={onOpenChange} side='left' className='mobile-sidebar'>
-            <DialogPrimitive.Title className='sidebar__sr-only'>Navigation</DialogPrimitive.Title>
+            <Drawer.Title className='sidebar__sr-only'>Navigation</Drawer.Title>
             <SidebarContent hideLaunchCoach onNavigate={() => onOpenChange(false)} />
         </Sheet>
     );

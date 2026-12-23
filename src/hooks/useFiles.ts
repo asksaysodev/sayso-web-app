@@ -19,20 +19,6 @@ export interface FetchFilesResponse {
 
 export const useFiles = () => {
 
-
-  const handleParseFile = async (fileSignedUrl: string, originalFileId: string, folderId: string): Promise<void> => {
-    try {
-      const response = await apiClient.post('/files/parse/' + folderId, {
-        file_url: fileSignedUrl,
-        original_file_id: originalFileId
-      });
-      return response.data;
-    } catch (error) {
-      console.error('Error in handleParseFile:', error);
-      throw error;
-    }
-  };
-
   const uploadFile = async (file: File, type: string, parentId: string): Promise<StoredFile> => {
     if(!file) {
       console.error('No file provided');
@@ -124,7 +110,6 @@ export const useFiles = () => {
   }
 
   return {
-    handleParseFile,
     uploadFile,
     handleUploadFiles,
     fetchFiles,

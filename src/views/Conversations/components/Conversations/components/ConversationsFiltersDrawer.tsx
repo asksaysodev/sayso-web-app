@@ -46,7 +46,7 @@ export default function ConversationsFiltersDrawer({ open, onOpenChange, filters
     );
 }
 
-/** Radix unmounts this on close, so the draft re-seeds from the applied filters on every open. */
+/** The drawer unmounts this on close, so the draft re-seeds from the applied filters on every open. */
 function DrawerContent({ filters, scope, onApply }: Pick<Props, 'filters' | 'scope' | 'onApply'>) {
     const [draft, setDraft] = useState(filters);
     const [scopeDraft, setScopeDraft] = useState(scope?.selection ?? null);
