@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi, type Mock } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -53,7 +53,7 @@ const apiError = (status: number, data: Record<string, unknown>) =>
         status, data, statusText: '', headers: {}, config: { headers: new AxiosHeaders() },
     } as AxiosResponse);
 
-let onOpenChange: ReturnType<typeof vi.fn>;
+let onOpenChange: Mock<(open: boolean) => void>;
 
 const renderSheet = () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
