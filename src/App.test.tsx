@@ -9,7 +9,6 @@ import App from './App'
 vi.mock('@sentry/react', () => ({ addBreadcrumb: vi.fn(), captureException: vi.fn() }))
 vi.mock('./config/supabase', () => ({ supabase: { auth: { verifyOtp: vi.fn() } } }))
 vi.mock('./Providers', () => ({ default: ({ children }: { children: React.ReactNode }) => children }))
-vi.mock('./components/guards/StagingGuard', () => ({ default: ({ children }: { children: React.ReactNode }) => children }))
 vi.mock('./components/StagingBanner', () => ({ default: () => null }))
 vi.mock('./components/SaysoLoader', () => ({ default: () => null }))
 vi.mock('./AppRoutes', () => ({
@@ -61,4 +60,14 @@ test('successful handoff stays on the page', async () => {
   verifyOtp.mockResolvedValue({ data: {}, error: null } as unknown as VerifyResult)
   expect(await openHandoff()).toEqual({ path: '/subscription?ref=desktop', state: null, requestedPath: '/subscription?ref=desktop' })
   expectNoToken()
+})
+
+test.each([
+  ['/signup?type=individual', 'individual'],
+  ['/login?type=other', null],
+])('%s: remembers the plan type for the pricing page', (url, saved) => {
+  sessionStorage.clear()
+  window.history.replaceState(null, '', url)
+  render(<BrowserRouter><App /></BrowserRouter>)
+  expect(sessionStorage.getItem('sayso-pricing-account-type')).toBe(saved)
 })

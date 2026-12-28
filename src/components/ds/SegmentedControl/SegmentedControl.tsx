@@ -13,6 +13,7 @@ export interface SegmentedControlProps<T extends string> {
     items: SegmentedControlItem<T>[];
     value: T;
     onChange: (value: T) => void;
+    disabled?: boolean;
     'aria-label'?: string;
     className?: string;
     /** Opt-in selection animation (a sliding thumb). Without it, the active option just paints its own background. */
@@ -23,6 +24,7 @@ export function SegmentedControl<T extends string>({
     items,
     value,
     onChange,
+    disabled,
     'aria-label': ariaLabel,
     className,
     animation,
@@ -70,6 +72,7 @@ export function SegmentedControl<T extends string>({
                         type='button'
                         role='tab'
                         aria-selected={selected}
+                        disabled={disabled}
                         tabIndex={selected ? 0 : -1}
                         className={clsx('ds-segmented__item', selected && 'ds-segmented__item--active')}
                         onClick={() => onChange(item.value)}

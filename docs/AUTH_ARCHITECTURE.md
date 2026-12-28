@@ -44,7 +44,7 @@ The Supabase JS SDK owns the session. `AuthContext` is a React mirror — it lis
 
 | File | Role |
 |---|---|
-| `src/config/supabase.ts` | Creates the Supabase client (plain `localStorage`, `storageKey: 'sayso-auth'`). One singleton used everywhere. |
+| `src/config/supabase.ts` | Creates the Supabase client (plain `localStorage`, `storageKey: 'sayso-auth'`) from `VITE_SUPABASE_URL` and the `sb_publishable_…` key in `VITE_SUPABASE_PUBLISHABLE_KEY` (SAYSO-817; `build/supabaseKeyGuard.ts` fails the build on a missing or legacy key). One singleton used everywhere. |
 | `src/context/AuthContext.tsx` | React state mirror. Bootstraps from `INITIAL_SESSION` / `getSession()`. Listens to `onAuthStateChange`. Exposes `signIn`, `signOut`, `verifyMFA`, and all user/MFA state. |
 | `src/config/axios.ts` | `apiClient` instance. Reads token via `getSession()` on every request. Handles 401 → refresh → retry. Classifies refresh errors: only terminal Supabase errors force a logout. |
 | `src/hooks/useSessionRevalidation.ts` | Listens to `visibilitychange` and `online` events. Forces a refresh if the token is within 60s of expiry. Compensates for browser tab-throttling that delays the SDK's internal timer. |

@@ -80,6 +80,7 @@
   /* Typography — DM Sans is loaded in index.html */
   --font-ds: 'DM Sans', Helvetica, Arial, sans-serif;
   --font-weight-regular: 400;
+  --font-weight-medium: 500;
   --font-weight-semibold: 600;
 
   --text-h1-size: 32px;

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import * as DialogPrimitive from '@radix-ui/react-dialog';
+import { Drawer } from '@animate-ui/react/primitives/base-ui/drawer';
 import { ChevronLeft, X } from 'lucide-react';
 import clsx from 'clsx';
 
@@ -16,17 +16,17 @@ export function SheetHeader({ icon, title, showBack = false, closeDisabled = fal
     return (
         <div className={clsx('ds-sheet__header', showBack && 'ds-sheet__header--with-back')}>
             {showBack && (
-                <DialogPrimitive.Close className='ds-sheet__back' aria-label='Back' disabled={closeDisabled}>
+                <Drawer.Close className='ds-sheet__back' aria-label='Back' disabled={closeDisabled}>
                     <ChevronLeft size={20} />
-                </DialogPrimitive.Close>
+                </Drawer.Close>
             )}
             <div className='ds-sheet__heading'>
                 {icon && <span className='ds-sheet__icon'>{icon}</span>}
-                <DialogPrimitive.Title className='ds-sheet__title'>{title}</DialogPrimitive.Title>
+                <Drawer.Title className='ds-sheet__title'>{title}</Drawer.Title>
             </div>
-            <DialogPrimitive.Close className='ds-sheet__close' aria-label='Close' disabled={closeDisabled}>
+            <Drawer.Close className='ds-sheet__close' aria-label='Close' disabled={closeDisabled}>
                 <X size={16} />
-            </DialogPrimitive.Close>
+            </Drawer.Close>
         </div>
     );
 }

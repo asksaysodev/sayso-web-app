@@ -6,16 +6,17 @@
     backdrop-filter: blur(var(--overlay-blur));
 }
 
+/* Centered with auto margins, not a transform: a transform would trap a nested Sheet's fixed panel inside the modal. */
 .ds-modal {
     position: fixed;
-    top: 50%;
-    left: 50%;
+    inset: 0;
     z-index: 50;
-    transform: translate(-50%, -50%);
+    margin: auto;
     display: flex;
     flex-direction: column;
     gap: var(--space-24);
     width: 676px;
+    height: fit-content;
     max-width: calc(100vw - var(--space-32));
     max-height: calc(100vh - var(--space-32));
     overflow-y: auto;

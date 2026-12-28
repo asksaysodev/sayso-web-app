@@ -39,6 +39,25 @@ const REASONS: Record<string, string> = {
 
 export const appointmentReason = (type: string) => REASONS[type] ?? 'Appointment';
 
+/** SAYSO-715: the reason after "Appointment booked ·". "other" (or an unknown type) has none. */
+const BOOKED_REASONS: Record<string, string> = {
+    listing_appointment: 'Listing appointment',
+    showing: 'Showing',
+    meeting: 'Meeting',
+    call: 'Call',
+    send_and_follow_up: 'Follow-up',
+};
+
+/**
+ * SAYSO-715 (no dates until the market time zone ships, SAYSO-770): why the appointment was booked.
+ * The server counts as booked only an item with a day, so the reason comes from the first item
+ * with a localDate, not the first in the list. null = show "Appointment booked" alone.
+ */
+export function bookedReason(appointments: ConversationAppointment[] | null | undefined): string | null {
+    const booked = (appointments ?? []).find(a => a.localDate);
+    return booked ? BOOKED_REASONS[booked.type] ?? null : null;
+}
+
 function toItem(a: ConversationAppointment, today: dayjs.Dayjs): AppointmentChipItem {
     const date = dayjs(a.localDate);
     const diff = date.startOf('day').diff(today.startOf('day'), 'day');

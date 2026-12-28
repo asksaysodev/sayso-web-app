@@ -67,6 +67,8 @@ const renderSheet = () => {
 const confirmButton = () => screen.findByRole('button', { name: 'Switch & pay $3,866.17' });
 
 beforeEach(() => {
+    // jsdom has no matchMedia; the drawer reads prefers-reduced-motion through it.
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }));
     onOpenChange = vi.fn();
     vi.mocked(getAnnualSwitchPreview).mockResolvedValue(PREVIEW);
     refreshActivePlan.mockResolvedValue(true);
@@ -74,6 +76,7 @@ beforeEach(() => {
 
 afterEach(() => {
     cleanup();
+    vi.unstubAllGlobals();
     vi.resetAllMocks();
 });
 
