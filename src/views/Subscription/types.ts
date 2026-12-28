@@ -148,11 +148,20 @@ export interface PlanFeature {
   detail?: string 
 }
 
+/** A feature the plan includes; `monthlyLimit` null = no limit. */
+export interface IncludedFeature {
+  key: string;
+  monthlyLimit: number | null;
+}
+
 export interface PricingPlan {
   id: string;
   name: string;
   description: string;
-  features: { features: PlanFeature[] };
+  /** Display list of the older plans; null on Core / Pro / Elite, which use `includedFeatures`. */
+  features: { features: PlanFeature[] } | null;
+  /** Only on Core / Pro / Elite. */
+  includedFeatures?: IncludedFeature[];
   includedMinutes: number;
   type: string;
   purchasable: boolean;
@@ -163,7 +172,8 @@ export interface PricingPlan {
   trialDays: number | null;
   trialIncludedMinutes: number | null;
   hasPackages: boolean;
-  generation: 'legacy' | 'new' | null;
+  /** `tiers` = Core / Pro / Elite (SAYSO-974). */
+  generation: 'legacy' | 'new' | 'tiers' | null;
   accountType: 'individual' | 'team' | null;
 }
 

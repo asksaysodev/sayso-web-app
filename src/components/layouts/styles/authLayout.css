@@ -150,6 +150,31 @@ button.authLayoutTextLink {
     color: var(--text-primary);
 }
 
+/* With a subtitle, .authLayoutTitle wraps both and the h1 takes its type from it. */
+.authLayoutTitleText {
+    margin: 0;
+    font: inherit;
+    letter-spacing: inherit;
+    text-wrap: balance;
+}
+
+.authLayoutSubtitle {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-4);
+    margin-top: var(--space-12);
+    font-size: var(--text-body-lg-size);
+    line-height: 24px;
+    letter-spacing: normal;
+    color: var(--text-secondary);
+}
+
+.authLayoutSubtitle .authLayoutTextLink {
+    font-size: inherit;
+}
+
 .authLayoutAside {
     grid-area: aside;
     justify-self: start;
@@ -232,6 +257,17 @@ button.authLayoutTextLink {
     --auth-layout-content-width: 912px;
 }
 
+/* Core / Pro / Elite: three cards. The rail shrinks to the progress indicator's own width, so the
+   cards get their full width from 1440px up. */
+.authLayout--wide:has(.signupPlanCards--tiers) {
+    --auth-layout-content-width: 1032px;
+    --auth-layout-rail-width: 156px;
+}
+
+.authLayout--wide:has(.signupPlanCards--tiers) .authLayoutMain {
+    column-gap: var(--space-16);
+}
+
 .authLayout--hasAside .authLayoutMain {
     grid-template-columns:
         minmax(var(--auth-layout-rail-width), 1fr)
@@ -278,6 +314,18 @@ button.authLayoutTextLink {
     /* Plan step: the title belongs to the toggle and cards (4px + the toolbar's 12px padding = 16px). */
     .authLayout:has(.signupPlan) .authLayoutTitle {
         margin-bottom: var(--space-4);
+    }
+
+    /* Core / Pro / Elite: a larger title with more air around it and its subtitle. */
+    .authLayout:has(.signupPlanCards--tiers) .authLayoutTitle {
+        padding-block: var(--space-12) var(--space-16);
+        font-size: 32px;
+        line-height: 38px;
+        letter-spacing: -0.64px;
+    }
+
+    .authLayout:has(.signupPlanCards--tiers) .authLayoutSubtitle {
+        margin-top: var(--space-16);
     }
 
     .authLayoutLogo img {

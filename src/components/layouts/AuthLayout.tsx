@@ -20,7 +20,9 @@ export interface AuthLayoutHeaderLink {
 interface Props {
     children: ReactNode;
     /** Large view title rendered above the content column (Figma: 40px DM Sans). */
-    title?: string;
+    title?: ReactNode;
+    /** Line right under the title, e.g. the pricing page's Team / Individual link. Needs `title`. */
+    subtitle?: ReactNode;
     /** Prompt + link shown on the right side of the top bar. */
     headerLink?: AuthLayoutHeaderLink;
     /** Left rail next to the content, e.g. the sign-up progress indicator (SAYSO-523). */
@@ -41,7 +43,7 @@ interface Props {
  * Shared shell for every login and sign-up view: top bar, the single sign-up
  * background glow, the top spacing above the title and the support footer.
  */
-export default function AuthLayout({ children, title, headerLink, aside, headerAction, wide, topBarProgress, transition }: Props) {
+export default function AuthLayout({ children, title, subtitle, headerLink, aside, headerAction, wide, topBarProgress, transition }: Props) {
     return (
         <div
             className={clsx(
@@ -72,7 +74,14 @@ export default function AuthLayout({ children, title, headerLink, aside, headerA
             </header>
 
             <main className="authLayoutMain">
-                {title && <h1 className="authLayoutTitle">{title}</h1>}
+                {title && (subtitle ? (
+                    <div className="authLayoutTitle">
+                        <h1 className="authLayoutTitleText">{title}</h1>
+                        <div className="authLayoutSubtitle">{subtitle}</div>
+                    </div>
+                ) : (
+                    <h1 className="authLayoutTitle">{title}</h1>
+                ))}
                 {aside && <aside className="authLayoutAside">{aside}</aside>}
                 <div className="authLayoutContent">{children}</div>
             </main>

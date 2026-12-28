@@ -13,7 +13,6 @@ import { isOptimisticSignupActive, useOptimisticSignupStore } from '@/store/opti
 import { hasReferralCookie } from '@/services/referralRocket';
 import useHasSubscription from '@/hooks/useHasSubscription';
 import useSignOut from '@/hooks/useSignOut';
-import { getOfferToken } from '@/utils/offerToken';
 import { subscriptionPlansQuery } from '@/views/Subscription/services/getSubscriptionPlans';
 import useStripeCheckout from '@/views/Subscription/hooks/useStripeCheckout';
 import { BillingInterval, BillingIntervalEnum } from '@/views/Subscription/types';
@@ -21,20 +20,42 @@ import { BillingInterval, BillingIntervalEnum } from '@/views/Subscription/types
 import PlanCard from './components/PlanCard';
 import SignupPlanSkeleton from './components/SignupPlanSkeleton';
 import SpecialPricingBanner from './components/SpecialPricingBanner';
+import SwappingText from './components/SwappingText';
+import TierCard from './components/TierCard';
+import useAccountType, { type AccountType } from './hooks/useAccountType';
 import './SignupPlan.css';
 
-const BILLING_ITEMS: { value: BillingInterval; label: ReactNode }[] = [
+/** Core / Pro / Elite: how the "Select the plan …" title ends per account type, and the link to the other type's plans. */
+const TIER_HEADINGS: Record<AccountType, { titleEnd: string; prompt: string; link: string; other: AccountType }> = {
+    team: {
+        titleEnd: 'for your team',
+        prompt: 'Just for you?',
+        link: 'See individual plans',
+        other: 'individual',
+    },
+    individual: {
+        titleEnd: 'for you',
+        prompt: 'Buying for a team?',
+        link: 'See team plans',
+        other: 'team',
+    },
+};
+
+const getBillingItems = (saveLabel: string): { value: BillingInterval; label: ReactNode }[] => [
     { value: BillingIntervalEnum.MONTH, label: 'Monthly' },
     {
         value: BillingIntervalEnum.YEAR,
         label: (
             <>
                 Annually
-                <span className="signupPlanSave">Save up to 30%</span>
+                <span className="signupPlanSave">{saveLabel}</span>
             </>
         ),
     },
 ];
+
+const BILLING_ITEMS = getBillingItems('Save up to 30%');
+const TIER_BILLING_ITEMS = getBillingItems('Save 20%');
 
 /** Sign-up step 2 (SAYSO-563): the single pricing view, rendered at /signup/plan. */
 export default function SignupPlan() {
@@ -61,10 +82,7 @@ export default function SignupPlan() {
         if (await signOut()) navigate('/login');
     };
 
-    // URL-first (reactive) with localStorage fallback so the query key and the
-    // request stay in sync, and plans re-fetch when an offer token appears (SAYSO-317).
     const [searchParams, setSearchParams] = useSearchParams();
-    const offerToken = searchParams.get('offer') ?? getOfferToken();
 
     // Usually already cached by the /signup prefetch, so this renders straight away. That
     // prefetch was anonymous, so refetch in the background with the session (referral
@@ -72,7 +90,7 @@ export default function SignupPlan() {
     // and again once an optimistic sign-up's account is ready, since it mounted with no session.
     const queryClient = useQueryClient();
     const { data: subscriptionPlans, isLoading: isLoadingSubscriptionPlans } = useQuery({
-        ...subscriptionPlansQuery(offerToken),
+        ...subscriptionPlansQuery,
         refetchOnMount: 'always',
     });
     const refetchedForAccountRef = useRef(false);
@@ -82,14 +100,22 @@ export default function SignupPlan() {
         void queryClient.invalidateQueries({ queryKey: ['subscription-plans'] });
     }, [arrivedFromSignup, isAccountReady, queryClient]);
 
-    // Until the user picks an interval, default to yearly billing for the new-generation catalog
-    // (legacy/offer users keep monthly). Set during render, not in an effect, so the toggle mounts
-    // already on the default instead of animating over to it; and set once, so a later refetch
-    // with a different catalog (e.g. an offer link) doesn't flip the interval under the user.
+    // Core / Pro / Elite (SAYSO-974). The server decides which catalog is on sale; the older
+    // layout stays until the new pricing is switched on everywhere.
+    const tierPlans = subscriptionPlans?.filter((plan) => plan.generation === 'tiers') ?? [];
+    const isTiers = tierPlans.length > 0;
+    const [accountType, setAccountType] = useAccountType();
+    const visibleTiers = tierPlans.filter((plan) => plan.accountType === accountType);
+    const heading = isTiers ? TIER_HEADINGS[accountType] : null;
+
+    // Until the user picks an interval, default to yearly billing (the legacy catalog keeps
+    // monthly). Set during render, not in an effect, so the toggle mounts already on the default
+    // instead of animating over to it; and set once, so a later refetch with a different catalog
+    // doesn't flip the interval under the user.
     const [defaultBillingTab, setDefaultBillingTab] = useState<BillingInterval | null>(null);
     if (defaultBillingTab === null && subscriptionPlans?.length) {
-        const isNewGeneration = subscriptionPlans.some((plan) => plan.generation === 'new');
-        setDefaultBillingTab(isNewGeneration ? BillingIntervalEnum.YEAR : BillingIntervalEnum.MONTH);
+        const isYearlyDefault = isTiers || subscriptionPlans.some((plan) => plan.generation === 'new');
+        setDefaultBillingTab(isYearlyDefault ? BillingIntervalEnum.YEAR : BillingIntervalEnum.MONTH);
     }
     const selectedBillingTab = pickedBillingTab ?? defaultBillingTab ?? BillingIntervalEnum.MONTH;
 
@@ -137,13 +163,15 @@ export default function SignupPlan() {
     const hasDiscountedOption = !!subscriptionPlans?.some((plan) =>
         plan.pricingOptions?.some((option) => option.discountInCents > 0),
     );
-    const showSpecialPricing = (hasReferralDiscount && hasDiscountedOption) || !!offerToken;
+    const showSpecialPricing = hasReferralDiscount && hasDiscountedOption;
 
     // A plan picked before the account exists is held and sent as soon as it does; its
     // button shows the usual checkout spinner meanwhile.
     const [queuedPriceId, setQueuedPriceId] = useState<string | null>(null);
     const sentQueuedPriceIdRef = useRef<string | null>(null);
+    const [chosenPriceId, setChosenPriceId] = useState<string | null>(null);
     const onCheckout = (stripePriceId: string) => {
+        setChosenPriceId(stripePriceId);
         if (isAccountReady) mutateGetStripeCheckoutPageUrl(stripePriceId);
         else setQueuedPriceId(stripePriceId);
     };
@@ -164,7 +192,23 @@ export default function SignupPlan() {
     return (
         <AuthLayout
             wide
-            title="Select your plan"
+            title={heading ? (
+                <>
+                    {/* SwappingText never wraps, so only the end is animated and mobile breaks before it. */}
+                    Select the plan{' '}
+                    <span className="signupPlanTitleEnd">
+                        <SwappingText text={heading.titleEnd} />
+                    </span>
+                </>
+            ) : 'Select your plan'}
+            subtitle={heading && (
+                <>
+                    <span>{heading.prompt}</span>
+                    <button type="button" className="authLayoutTextLink" onClick={() => setAccountType(heading.other)}>
+                        {heading.link}
+                    </button>
+                </>
+            )}
             aside={<SignupProgress current="plan" animateFromPrevious={arrivedFromSignup} />}
             topBarProgress={<SignupProgress current="plan" variant="bar" animateFromPrevious={arrivedFromSignup} />}
             transition={arrivedFromSignup ? 'enter' : undefined}
@@ -184,13 +228,13 @@ export default function SignupPlan() {
                 </div>
             )}
             {showLoader ? (
-                <SignupPlanSkeleton />
+                <SignupPlanSkeleton isTiers={isTiers} />
             ) : (
                 <div className="signupPlan">
                     <div ref={toolbarRef} className={clsx('signupPlanToolbar', isToolbarStuck && 'signupPlanToolbar--stuck')}>
                         <SegmentedControl
                             aria-label="Billing interval"
-                            items={BILLING_ITEMS}
+                            items={isTiers ? TIER_BILLING_ITEMS : BILLING_ITEMS}
                             value={selectedBillingTab}
                             onChange={setPickedBillingTab}
                             animation="sayso-toggle-bounce-animation"
@@ -198,19 +242,37 @@ export default function SignupPlan() {
                     </div>
                     {/* Outside the toolbar so only the toggle sticks on mobile. */}
                     {showSpecialPricing && <SpecialPricingBanner />}
-                    <div className="signupPlanCards">
-                        {subscriptionPlans?.map((plan) =>
-                            plan?.id ? (
-                                <PlanCard
-                                    key={plan.id}
+                    {isTiers ? (
+                        <div className="signupPlanCards signupPlanCards--tiers">
+                            {visibleTiers.map((plan, index) => (
+                                <TierCard
+                                    // By name, not id: Core stays Core between Individual and Team, so its price rolls.
+                                    key={plan.name}
                                     plan={plan}
-                                    selectedBillingTab={selectedBillingTab}
+                                    previousPlan={visibleTiers[index - 1]}
+                                    billingInterval={selectedBillingTab}
+                                    hasReferralDiscount={hasReferralDiscount}
                                     onCheckout={onCheckout}
-                                    isCheckoutPending={isCheckoutPending}
+                                    pendingPriceId={isCheckoutPending ? chosenPriceId : null}
+                                    disabled={hasSubscription}
                                 />
-                            ) : null,
-                        )}
-                    </div>
+                            ))}
+                        </div>
+                    ) : (
+                        <div className="signupPlanCards">
+                            {subscriptionPlans?.map((plan) =>
+                                plan?.id ? (
+                                    <PlanCard
+                                        key={plan.id}
+                                        plan={plan}
+                                        selectedBillingTab={selectedBillingTab}
+                                        onCheckout={onCheckout}
+                                        isCheckoutPending={isCheckoutPending}
+                                    />
+                                ) : null,
+                            )}
+                        </div>
+                    )}
                     <SkipButton disabled={!isAccountReady} onClick={() => navigate('/')}>
                         Skip subscription
                     </SkipButton>
