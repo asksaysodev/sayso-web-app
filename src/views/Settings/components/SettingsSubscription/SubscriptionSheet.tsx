@@ -1,12 +1,13 @@
 import { useIsMutating } from '@tanstack/react-query';
 import { Sheet, SheetHeader } from '@/components/ds/Sheet';
 import { RETENTION_ACTION_KEY } from '@/views/Subscription/hooks/useRetentionAction';
+import AnnualSwitchFlow from './AnnualSwitch/AnnualSwitchFlow';
 import RetentionFlow from './RetentionFlow/RetentionFlow';
 import ReactivateFlow from './StateActions/ReactivateFlow';
 import ResumeFlow from './StateActions/ResumeFlow';
 import type { ActiveSubscription } from './utils';
 
-export type SubscriptionFlow = 'cancel' | 'reactivate' | 'resume';
+export type SubscriptionFlow = 'cancel' | 'reactivate' | 'resume' | 'switchToAnnual';
 
 interface Props {
     flow: SubscriptionFlow;
@@ -15,7 +16,7 @@ interface Props {
     subscription: ActiveSubscription;
 }
 
-const FLOWS = { cancel: RetentionFlow, reactivate: ReactivateFlow, resume: ResumeFlow };
+const FLOWS = { cancel: RetentionFlow, reactivate: ReactivateFlow, resume: ResumeFlow, switchToAnnual: AnnualSwitchFlow };
 
 export default function SubscriptionSheet({ flow, open, onOpenChange, subscription }: Props) {
     const isActionPending = useIsMutating({ mutationKey: RETENTION_ACTION_KEY }) > 0;
@@ -28,8 +29,12 @@ export default function SubscriptionSheet({ flow, open, onOpenChange, subscripti
 
     return (
         <Sheet open={open} onOpenChange={handleOpenChange}>
-            <SheetHeader title={flow === 'cancel' ? `${subscription.name} subscription` : 'Subscription'} />
-            <Flow subscription={subscription} onClose={() => onOpenChange(false)} />
+            <SheetHeader
+                title={flow === 'cancel' ? `${subscription.name} subscription` : 'Subscription'}
+                showBack={flow === 'switchToAnnual'}
+                closeDisabled={isActionPending}
+            />
+            <Flow subscription={subscription} onClose={() => handleOpenChange(false)} />
         </Sheet>
     );
 }

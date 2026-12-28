@@ -1,0 +1,53 @@
+.annual-switch-payment {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-12);
+    padding-top: var(--space-16);
+    border-top: 1px solid var(--surface-border);
+}
+
+.annual-switch-payment__details {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0;
+}
+
+.annual-switch-payment__label {
+    margin: 0;
+    font-size: var(--text-body-md-size);
+    font-weight: var(--font-weight-semibold);
+    color: var(--text-primary);
+}
+
+.annual-switch-payment__card {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    margin: 0;
+    font-size: var(--text-body-md-size);
+    color: var(--text-secondary);
+}
+
+.annual-switch-payment__manage {
+    flex-shrink: 0;
+    padding: 0;
+    border: none;
+    background: none;
+    font: inherit;
+    font-size: var(--text-body-md-size);
+    font-weight: var(--font-weight-semibold);
+    color: var(--primary-500);
+    cursor: pointer;
+}
+
+.annual-switch-payment__manage:disabled {
+    cursor: wait;
+    opacity: 0.6;
+}
+
+.annual-switch-payment__manage:focus-visible {
+    outline: 2px solid var(--primary-300);
+    outline-offset: 2px;
+}

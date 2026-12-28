@@ -17,12 +17,12 @@ export default function useRefreshActivePlan() {
     const queryClient = useQueryClient();
 
     return useCallback(
-        async (isUpdated: (subscription: ActiveSubscription) => boolean) => {
+        async (isUpdated: (subscription: ActiveSubscription, plan: GetAccountSubscriptionResponse) => boolean) => {
             for (let attempt = 0; attempt < POLL_ATTEMPTS; attempt++) {
                 if (attempt > 0) await wait(POLL_INTERVAL_MS);
                 await queryClient.refetchQueries({ queryKey: ['active-plan'] });
                 const plan = queryClient.getQueryData<GetAccountSubscriptionResponse>(['active-plan']);
-                if (plan?.subscription && isUpdated(plan.subscription)) {
+                if (plan?.subscription && isUpdated(plan.subscription, plan)) {
                     void queryClient.invalidateQueries({ queryKey: ['settings-account-usage'] });
                     return true;
                 }
