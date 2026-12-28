@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, useLocation } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 import apiClient from '@/config/axios'
@@ -49,15 +49,17 @@ const tiers = (discount = 0) => [
   tier('team', 'Core', 25, 249, 2388, discount), tier('team', 'Pro', 50, 399, 3828, discount), tier('team', 'Elite', 100, 579, 5556, discount),
 ] as unknown as PricingPlan[]
 
-const renderPage = async (plans: PricingPlan[], { referral = false, subscribed = false, url = '/signup/plan' } = {}) => {
+const Search = () => <p data-testid="search">{useLocation().search}</p>
+
+const renderPage = async (plans: PricingPlan[], { referral = false, subscribed = false, accountReady = true, url = '/signup/plan' } = {}) => {
   vi.mocked(apiClient.get).mockResolvedValue({ data: plans })
   vi.mocked(useHasSubscription).mockReturnValue(subscribed)
   vi.mocked(useAuth).mockReturnValue({
-    globalUser: { id: '1', has_referral_discount: referral }, attributionPending: false,
+    globalUser: accountReady ? { id: '1', has_referral_discount: referral } : null, attributionPending: false,
   } as unknown as ReturnType<typeof useAuth>)
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <MemoryRouter initialEntries={[url]}><SignupPlan /></MemoryRouter>
+      <MemoryRouter initialEntries={[url]}><SignupPlan /><Search /></MemoryRouter>
     </QueryClientProvider>,
   )
   await waitFor(() => screen.getAllByRole('article'))
@@ -150,6 +152,26 @@ test('a referral discount shows on the price and in the banner', async () => {
   fireEvent.click(screen.getByRole('tab', { name: 'Monthly' }))
   card('Core').getByText('$29')
   card('Core').getByLabelText('was $49')
+  card('Core').getByText('First month $29, then $49/month')
+  fireEvent.click(screen.getByRole('tab', { name: /Annually/ }))
+  card('Core').getByText('First year $448, then $468/year')
+})
+
+test('switching drops the link\'s ?type=, so a reload keeps the new choice', async () => {
+  await renderPage(tiers(), { url: `${INDIVIDUAL}&utm_source=x` })
+  fireEvent.click(screen.getByRole('button', { name: 'See team plans' }))
+  expect(screen.getByTestId('search').textContent).toBe('?utm_source=x')
+  expect(sessionStorage.getItem('sayso-pricing-account-type')).toBe('team')
+})
+
+test('a plan picked before the account is ready can\'t be swapped off the screen', async () => {
+  await renderPage(tiers(), { accountReady: false })
+  fireEvent.click(card('Pro').getByRole('button'))
+  fireEvent.click(screen.getByRole('button', { name: 'See individual plans' }))
+  fireEvent.click(screen.getByRole('tab', { name: 'Monthly' }))
+  screen.getByRole('heading', { name: 'Select the plan for your team' })
+  card('Pro').getByText('$319')
+  expect(checkout).not.toHaveBeenCalled()
 })
 
 test('an old offer link opens the normal page', async () => {

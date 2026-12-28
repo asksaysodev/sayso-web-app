@@ -175,6 +175,12 @@ button.authLayoutTextLink {
     font-size: inherit;
 }
 
+.authLayoutSubtitle .authLayoutTextLink:disabled {
+    background-color: transparent;
+    cursor: default;
+    opacity: 0.5;
+}
+
 .authLayoutAside {
     grid-area: aside;
     justify-self: start;

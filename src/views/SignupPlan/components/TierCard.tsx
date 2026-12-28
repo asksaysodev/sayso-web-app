@@ -43,6 +43,11 @@ export default function TierCard({
     // Yearly shows the monthly equivalent, rounded up to whole dollars.
     const perMonth = (amount: number) => formatPrice(isYearly ? Math.ceil(Math.round((amount / 12) * 100) / 100) : amount);
 
+    // The referral coupon comes off the first bill only (Stripe duration `once`), so say what follows.
+    const billing = discount > 0
+        ? `First ${isYearly ? 'year' : 'month'} $${formatPrice(finalPrice)}, then $${formatPrice(basePrice)}/${isYearly ? 'year' : 'month'}`
+        : isYearly ? `$${formatPrice(basePrice)} billed yearly` : 'Billed monthly';
+
     const hours = formatMinutesToHours(option.includedMinutesPerMonth);
 
     return (
@@ -65,7 +70,7 @@ export default function TierCard({
                         </span>
                     )}
                 </div>
-                <p className="signupPlanPriceSub">{isYearly ? `$${formatPrice(finalPrice)} billed yearly` : 'Billed monthly'}</p>
+                <p className="signupPlanPriceSub">{billing}</p>
             </div>
 
             <Button

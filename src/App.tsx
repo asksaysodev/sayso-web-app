@@ -10,6 +10,7 @@ import * as Sentry from "@sentry/react";
 import SaysoLoader from './components/SaysoLoader';
 import { RequestedPathContext } from './context/RequestedPathContext';
 import { toIntendedState } from './utils/intendedPath';
+import { saveAccountTypeChoice, toAccountType } from './utils/accountTypeChoice';
 
 const getHandoffToken = (hash: string): string | null => {
   if (hash.includes('type=recovery')) return null;
@@ -36,6 +37,13 @@ function App() {
       }
     });
   }, [location]);
+
+  // A pricing link's ?type=individual|team, on any page: signed-out visitors go through login and
+  // sign-up before they reach the plans (SAYSO-974).
+  useEffect(() => {
+    const accountType = toAccountType(new URLSearchParams(location.search).get('type'));
+    if (accountType) saveAccountTypeChoice(accountType);
+  }, [location.search]);
 
   // Intercept password recovery tokens in URL hash to redirect to reset-password instead of login the user in automatically
   useEffect(() => {

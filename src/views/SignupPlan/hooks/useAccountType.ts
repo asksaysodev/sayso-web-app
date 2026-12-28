@@ -1,38 +1,25 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-
-export type AccountType = 'individual' | 'team';
-
-const STORAGE_KEY = 'sayso-pricing-account-type';
-
-const toAccountType = (value: string | null): AccountType | null =>
-    value === 'individual' || value === 'team' ? value : null;
-
-const readStored = (): AccountType | null => {
-    try {
-        return toAccountType(sessionStorage.getItem(STORAGE_KEY));
-    } catch {
-        return null;
-    }
-};
+import { type AccountType, getAccountTypeChoice, saveAccountTypeChoice, toAccountType } from '@/utils/accountTypeChoice';
 
 /**
- * Which plans the pricing page shows: `?type=` in a link, else the last choice in this tab (kept
- * across a reload or a canceled Stripe checkout, whose return URL has no type), else team.
+ * Which plans the pricing page shows: `?type=` in the URL, else this tab's last choice (App saves
+ * a link's `?type=` there from any page, so it survives sign-up), else team.
  */
 export default function useAccountType(): [AccountType, (accountType: AccountType) => void] {
-    const [searchParams] = useSearchParams();
+    const [searchParams, setSearchParams] = useSearchParams();
     const [accountType, setAccountType] = useState<AccountType>(
-        () => toAccountType(searchParams.get('type')) ?? readStored() ?? 'team',
+        () => toAccountType(searchParams.get('type')) ?? getAccountTypeChoice() ?? 'team',
     );
 
     const changeAccountType = (next: AccountType) => {
         setAccountType(next);
-        try {
-            sessionStorage.setItem(STORAGE_KEY, next);
-        } catch {
-            /* storage blocked: the choice just isn't remembered */
-        }
+        saveAccountTypeChoice(next);
+        // The link's type would win over the new choice on a reload.
+        if (!searchParams.has('type')) return;
+        const params = new URLSearchParams(searchParams);
+        params.delete('type');
+        setSearchParams(params, { replace: true });
     };
 
     return [accountType, changeAccountType];

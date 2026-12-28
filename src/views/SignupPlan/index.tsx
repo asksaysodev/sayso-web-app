@@ -11,6 +11,7 @@ import { SegmentedControl } from '@/components/ds/SegmentedControl';
 import { useAuth } from '@/context/AuthContext';
 import { isOptimisticSignupActive, useOptimisticSignupStore } from '@/store/optimisticSignupStore';
 import { hasReferralCookie } from '@/services/referralRocket';
+import type { AccountType } from '@/utils/accountTypeChoice';
 import useHasSubscription from '@/hooks/useHasSubscription';
 import useSignOut from '@/hooks/useSignOut';
 import { subscriptionPlansQuery } from '@/views/Subscription/services/getSubscriptionPlans';
@@ -22,7 +23,7 @@ import SignupPlanSkeleton from './components/SignupPlanSkeleton';
 import SpecialPricingBanner from './components/SpecialPricingBanner';
 import SwappingText from './components/SwappingText';
 import TierCard from './components/TierCard';
-import useAccountType, { type AccountType } from './hooks/useAccountType';
+import useAccountType from './hooks/useAccountType';
 import './SignupPlan.css';
 
 /** Core / Pro / Elite: how the "Select the plan …" title ends per account type, and the link to the other type's plans. */
@@ -204,7 +205,13 @@ export default function SignupPlan() {
             subtitle={heading && (
                 <>
                     <span>{heading.prompt}</span>
-                    <button type="button" className="authLayoutTextLink" onClick={() => setAccountType(heading.other)}>
+                    {/* Locked while a checkout is on its way: it goes out with the plan already picked. */}
+                    <button
+                        type="button"
+                        className="authLayoutTextLink"
+                        onClick={() => setAccountType(heading.other)}
+                        disabled={isCheckoutPending}
+                    >
                         {heading.link}
                     </button>
                 </>
@@ -237,6 +244,7 @@ export default function SignupPlan() {
                             items={isTiers ? TIER_BILLING_ITEMS : BILLING_ITEMS}
                             value={selectedBillingTab}
                             onChange={setPickedBillingTab}
+                            disabled={isCheckoutPending}
                             animation="sayso-toggle-bounce-animation"
                         />
                     </div>
