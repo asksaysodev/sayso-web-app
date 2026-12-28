@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
+import { useRequestedPath } from '@/context/RequestedPathContext';
 import useHasSubscription from '@/hooks/useHasSubscription';
 import { useDownloadModalStore } from '@/store/downloadModalStore';
 
@@ -35,17 +36,19 @@ export function isDownloadSpotlightAudience(account: { account_type?: string; ro
  * Shows on the dashboard until the desktop app's first sign-in (it then writes
  * desktop_app_latest_version on the account); clicking Download or closing it hides it for
  * this browser session only, so it comes back on the next visit.
+ * Checks the real URL: under the settings modal, useLocation() still returns the dashboard.
  */
 export default function useDownloadSpotlight(active: boolean) {
     const { globalUser, updateGlobalUser } = useAuth();
     const hasSubscription = useHasSubscription();
-    const { pathname, search } = useLocation();
+    const { search } = useLocation();
+    const isDashboard = useRequestedPath().split('?')[0] === '/';
     const modalOpen = useDownloadModalStore(state => state.open);
     const lastRefreshRef = useRef(0);
     const [dismissed, setDismissed] = useState(readDismissed);
 
     // Non-subscribers see the plans empty state on the dashboard, not the desktop nudge.
-    const enabled = active && !!globalUser?.id && isDownloadSpotlightAudience(globalUser) && hasSubscription && pathname === '/' && !dismissed && !modalOpen;
+    const enabled = active && !!globalUser?.id && isDownloadSpotlightAudience(globalUser) && hasSubscription && isDashboard && !dismissed && !modalOpen;
 
     const hasUsedDesktop = !!globalUser?.desktop_app_latest_version;
     const email = globalUser?.email;
