@@ -1,6 +1,6 @@
 import { BadgePercent } from 'lucide-react';
 
-/** Shown when a referral discount or an offer token is reflected in the prices (Figma 557:13177). */
+/** Shown when a referral discount is reflected in the prices (Figma 557:13177). */
 export default function SpecialPricingBanner() {
     return (
         <div className="signupPlanSpecial" role="status">
