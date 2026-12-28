@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, expect, test, vi, type Mock } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import getAnnualSwitchPreview from '@/views/Subscription/services/getAnnualSwitchPreview';
 import switchToAnnual from '@/views/Subscription/services/switchToAnnual';
 import type { AnnualSwitchPreview, GetAccountSubscriptionResponse, SwitchToAnnualResponse } from '@/views/Subscription/types';
@@ -11,6 +11,7 @@ import type { ActiveSubscription } from '../utils';
 
 vi.mock('@/views/Subscription/services/getAnnualSwitchPreview', () => ({ default: vi.fn() }));
 vi.mock('@/views/Subscription/services/switchToAnnual', () => ({ default: vi.fn() }));
+vi.mock('@/views/Subscription/services/getBillingPortalUrl', () => ({ default: vi.fn(() => new Promise(() => {})) }));
 const refreshActivePlan = vi.fn();
 vi.mock('@/views/Subscription/hooks/useRefreshActivePlan', () => ({ default: () => refreshActivePlan }));
 const showToast = vi.fn();
@@ -66,6 +67,11 @@ const renderSheet = () => {
 
 const confirmButton = () => screen.findByRole('button', { name: 'Switch & pay $3,866.17' });
 
+const returnToTab = () => act(() => {
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+});
+
 beforeEach(() => {
     // jsdom has no matchMedia; the drawer reads prefers-reduced-motion through it.
     vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }));
@@ -77,6 +83,7 @@ beforeEach(() => {
 afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+    focusManager.setFocused(undefined);
     vi.resetAllMocks();
 });
 
@@ -266,4 +273,49 @@ test('after an unconfirmed attempt, a 409 for another reason is not mistaken for
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     expect(screen.queryByText('You’re on annual billing')).toBeNull();
     expect(showToast).toHaveBeenCalledWith('error', 'Your subscription is paused.');
+});
+
+test('a card changed in the billing portal shows on return, with a notice when the amount moved', async () => {
+    const requoted = { ...PREVIEW, dueTodayInCents: 386517, paymentMethod: { brand: 'visa', last4: '1111' } };
+    vi.mocked(getAnnualSwitchPreview).mockResolvedValueOnce(PREVIEW).mockResolvedValueOnce(requoted);
+    renderSheet();
+    await confirmButton();
+    fireEvent.click(screen.getByRole('button', { name: 'Manage billing' }));
+    returnToTab();
+
+    expect(await screen.findByText('Visa ending in 1111')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Switch & pay $3,865.17' })).toBeTruthy();
+    expect(screen.getByText('Your price was updated. Review the new amount before you confirm.')).toBeTruthy();
+});
+
+test('focus leaves the quote alone when the portal was not opened', async () => {
+    renderSheet();
+    await confirmButton();
+    returnToTab();
+
+    expect(vi.mocked(getAnnualSwitchPreview)).toHaveBeenCalledTimes(1);
+});
+
+test('focus while paying does not re-quote, even after opening the portal', async () => {
+    vi.mocked(switchToAnnual).mockReturnValue(new Promise(() => {}));
+    renderSheet();
+    const confirm = await confirmButton();
+    fireEvent.click(screen.getByRole('button', { name: 'Manage billing' }));
+    fireEvent.click(confirm);
+    await screen.findByText('Processing your payment');
+    returnToTab();
+
+    expect(vi.mocked(getAnnualSwitchPreview)).toHaveBeenCalledTimes(1);
+});
+
+test('a re-quote refused for no billing access (403) shows the server\'s words, not a retry', async () => {
+    vi.mocked(getAnnualSwitchPreview)
+        .mockResolvedValueOnce(PREVIEW)
+        .mockRejectedValue(apiError(403, { error: 'Billing is managed by the account owner' }));
+    vi.mocked(switchToAnnual).mockRejectedValue(apiError(409, { code: 'preview_expired', error: 'Your price changed.' }));
+    renderSheet();
+    fireEvent.click(await confirmButton());
+
+    expect(await screen.findByText('Billing is managed by the account owner')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
 });

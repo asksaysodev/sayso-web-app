@@ -16,6 +16,7 @@ interface Props {
     isRefreshing: boolean;
     errorMessage: string | null;
     onConfirm: () => void;
+    onManageBilling: () => void;
     onCancel: () => void;
 }
 
@@ -26,6 +27,7 @@ export default function AnnualSwitchConfirm({
     isRefreshing,
     errorMessage,
     onConfirm,
+    onManageBilling,
     onCancel,
 }: Props) {
     const { dueTodayInCents, newPeriodEnd } = preview;
@@ -80,7 +82,7 @@ export default function AnnualSwitchConfirm({
                 )}
                 <p>Your available hours reset to {allowanceHours(preview.includedMinutes)} today.</p>
             </div>
-            <AnnualSwitchPaymentMethod paymentMethod={preview.paymentMethod} />
+            <AnnualSwitchPaymentMethod paymentMethod={preview.paymentMethod} onManageBilling={onManageBilling} />
             <p className='annual-switch-confirm__support'>To switch back to monthly billing, contact support.</p>
         </StepLayout>
     );

@@ -5,7 +5,7 @@ import { useToast } from '@/context/ToastContext';
 import getApiErrorMessage from '@/utils/getApiErrorMessage';
 import useAnnualSwitchPreview from '@/views/Subscription/hooks/useAnnualSwitchPreview';
 import useSwitchToAnnual from '@/views/Subscription/hooks/useSwitchToAnnual';
-import type { GetAccountSubscriptionResponse, SwitchToAnnualResponse } from '@/views/Subscription/types';
+import type { AnnualSwitchPreview, GetAccountSubscriptionResponse, SwitchToAnnualResponse } from '@/views/Subscription/types';
 import { getRetentionErrorCode, getRetentionErrorReason } from '@/views/Subscription/utils/retentionError';
 import type { ActiveSubscription } from '../utils';
 import AnnualSwitchBlocked from './AnnualSwitchBlocked';
@@ -34,7 +34,9 @@ export default function AnnualSwitchFlow({ subscription, onClose }: Props) {
     );
     const [result, setResult] = useState<SwitchToAnnualResponse | null>(null);
     const [isPriceUpdated, setIsPriceUpdated] = useState(false);
-    const preview = useAnnualSwitchPreview({ enabled: !result });
+    /** The amount on screen when the billing portal was opened; null while it hasn't been. */
+    const [quoteBeforePortal, setQuoteBeforePortal] = useState<Pick<AnnualSwitchPreview, 'dueTodayInCents'> | null>(null);
+    const preview = useAnnualSwitchPreview({ enabled: !result, isPortalOpened: !!quoteBeforePortal });
     const switchAction = useSwitchToAnnual({ snapshot, preview: preview.data });
 
     const closeIneligible = (error: unknown) => {
@@ -86,29 +88,33 @@ export default function AnnualSwitchFlow({ subscription, onClose }: Props) {
                 actionRequiredMessage={switchAction.errorCode === 'PAYMENT_ACTION_REQUIRED' ? switchAction.errorMessage : null}
                 onRetry={() => {
                     setIsPriceUpdated(false);
+                    setQuoteBeforePortal(null);
                     requote();
                 }}
             />
         );
     }
     const previewRetry = <AnnualSwitchPreviewError isRetrying={preview.isFetching} onRetry={() => void preview.refetch()} />;
+    if (isForbidden(previewError)) {
+        return <AnnualSwitchBlocked message={getApiErrorMessage(previewError, INELIGIBLE_MESSAGE)} onClose={onClose} />;
+    }
     if (preview.data && preview.isError) return previewRetry;
     if (preview.data) {
+        const { dueTodayInCents } = preview.data;
+        const isPriceChangedSincePortal = !!quoteBeforePortal && quoteBeforePortal.dueTodayInCents !== dueTodayInCents;
         return (
             <AnnualSwitchConfirm
                 subscription={snapshot.subscription}
                 preview={preview.data}
-                isPriceUpdated={isPriceUpdated}
+                isPriceUpdated={isPriceUpdated || isPriceChangedSincePortal}
                 isRefreshing={preview.isFetching}
                 errorMessage={switchAction.errorMessage}
                 onConfirm={confirm}
+                onManageBilling={() => setQuoteBeforePortal({ dueTodayInCents })}
                 onCancel={onClose}
             />
         );
     }
     if (preview.isPending || getRetentionErrorCode(previewError) === 'not_eligible') return <AnnualSwitchLoading />;
-    if (isForbidden(previewError)) {
-        return <AnnualSwitchBlocked message={getApiErrorMessage(previewError, INELIGIBLE_MESSAGE)} onClose={onClose} />;
-    }
     return previewRetry;
 }

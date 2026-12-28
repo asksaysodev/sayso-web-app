@@ -6,9 +6,10 @@ import './AnnualSwitchPaymentMethod.css';
 
 interface Props {
     paymentMethod: AnnualSwitchPreview['paymentMethod'];
+    onManageBilling: () => void;
 }
 
-export default function AnnualSwitchPaymentMethod({ paymentMethod }: Props) {
+export default function AnnualSwitchPaymentMethod({ paymentMethod, onManageBilling }: Props) {
     const { openBillingPortal, isPendingBillingPortal } = useBillingPortal();
 
     return (
@@ -23,7 +24,10 @@ export default function AnnualSwitchPaymentMethod({ paymentMethod }: Props) {
             <button
                 type='button'
                 className='annual-switch-payment__manage'
-                onClick={openBillingPortal}
+                onClick={() => {
+                    onManageBilling();
+                    openBillingPortal();
+                }}
                 disabled={isPendingBillingPortal}
             >
                 Manage billing
