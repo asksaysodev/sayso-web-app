@@ -42,6 +42,8 @@ export interface GetAccountSubscriptionResponse {
         endsAt: string | null;
         fullPriceFrom: string | null;
       };
+      /** Missing on servers older than SAYSO-614. */
+      annualSwitch?: AnnualSwitchSummary;
       isPartnerFunded: boolean;
       partnerName: string | null;
     };
@@ -131,6 +133,54 @@ export interface ResumeSubscriptionResponse {
     renewsAt: string | null;
 }
 
+export type AnnualSwitchReason =
+    | 'not_admin'
+    | 'partner_funded'
+    | 'trialing'
+    | 'paused'
+    | 'not_active'
+    | 'cancellation_pending'
+    | 'discount_active'
+    | 'unsupported_subscription'
+    | 'already_annual'
+    | 'no_annual_price';
+
+/** Whether a monthly subscription may switch to annual; decided by the server (SAYSO-614). */
+export interface AnnualSwitchSummary {
+    eligible: boolean;
+    reason: AnnualSwitchReason | null;
+    annualPriceInCents: number | null;
+    yearlySavingsInCents: number | null;
+}
+
+/** The invoice the switch would create, quoted at `prorationDate` (unix seconds). */
+export interface AnnualSwitchPreview {
+    annualPriceInCents: number;
+    creditInCents: number;
+    dueTodayInCents: number | null;
+    newPeriodStart: string | null;
+    newPeriodEnd: string | null;
+    currency: string | null;
+    includedMinutes: number;
+    paymentMethod: { brand: string | null; last4: string } | null;
+    discountEndsOnSwitch: boolean;
+    prorationDate: number;
+}
+
+/** The preview's `prorationDate`, so the switch charges what the preview showed. */
+export interface SwitchToAnnualRequest {
+    prorationDate: number;
+}
+
+export interface SwitchToAnnualResponse {
+    interval: 'year';
+    priceInCents: number;
+    currency: string | null;
+    includedMinutes: number;
+    period: { start: string | null; end: string | null };
+    amountPaidInCents: number | null;
+}
+
 /** Allowlisted checkout origins the server understands; picks the Stripe return URLs. */
 export type CheckoutFlow = 'signup';
 
@@ -148,11 +198,20 @@ export interface PlanFeature {
   detail?: string 
 }
 
+/** A feature the plan includes; `monthlyLimit` null = no limit. */
+export interface IncludedFeature {
+  key: string;
+  monthlyLimit: number | null;
+}
+
 export interface PricingPlan {
   id: string;
   name: string;
   description: string;
-  features: { features: PlanFeature[] };
+  /** Display list of the older plans; null on Core / Pro / Elite, which use `includedFeatures`. */
+  features: { features: PlanFeature[] } | null;
+  /** Only on Core / Pro / Elite. */
+  includedFeatures?: IncludedFeature[];
   includedMinutes: number;
   type: string;
   purchasable: boolean;
@@ -163,7 +222,8 @@ export interface PricingPlan {
   trialDays: number | null;
   trialIncludedMinutes: number | null;
   hasPackages: boolean;
-  generation: 'legacy' | 'new' | null;
+  /** `tiers` = Core / Pro / Elite (SAYSO-974). */
+  generation: 'legacy' | 'new' | 'tiers' | null;
   accountType: 'individual' | 'team' | null;
 }
 

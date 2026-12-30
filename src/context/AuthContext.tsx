@@ -14,7 +14,6 @@ import { setReferralAttribution } from '@/services/setReferralAttribution'
 import reportAALError from '@/utils/reportAALError'
 import { clearSettledOptimisticSignup } from '@/store/optimisticSignupStore'
 import { clearStoredSession } from '@/config/authStorage'
-import { clearOfferToken } from '@/utils/offerToken'
 import type { Factor } from '@supabase/supabase-js'
 import type { AxiosError } from 'axios'
 
@@ -333,8 +332,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       signOutInFlight.current = null;
     }
 
-    // Don't leave a pending offer for whoever signs in next on this browser.
-    clearOfferToken();
     resetUser();
   }
 

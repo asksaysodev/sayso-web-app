@@ -842,6 +842,192 @@
     }
 }
 
+/* Core / Pro / Elite (SAYSO-974): three cards with the features on the card. */
+/* 24px from the toggle instead of the older layout's 16px. */
+.signupPlanToolbar + .signupPlanCards--tiers {
+    margin-top: var(--space-8);
+}
+
+.signupTierCard {
+    gap: var(--space-24);
+    padding: var(--space-28);
+    border: 2px solid transparent;
+}
+
+.signupTierCard--popular {
+    border-color: var(--primary-500);
+}
+
+.signupTierHeader {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.signupTierHeading {
+    display: flex;
+    align-items: center;
+}
+
+.signupTierPopular {
+    position: absolute;
+    top: 18px;
+    right: 18px;
+    padding: 2px var(--space-8);
+    border-radius: var(--radius-full);
+    background-color: var(--primary-500);
+    color: var(--white);
+    font-size: var(--text-caption-size);
+    font-weight: var(--font-weight-semibold);
+    line-height: 16px;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.signupTierDescription {
+    margin: 0;
+    font-size: var(--text-body-md-size);
+    line-height: 20px;
+    color: var(--text-secondary);
+}
+
+.signupTierCard .signupPlanPriceRow {
+    column-gap: var(--space-8);
+}
+
+.signupTierFeatures {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    margin: 0;
+    padding: var(--space-20) 0 0;
+    border-top: 1px solid var(--surface-border);
+    list-style: none;
+}
+
+.signupTierFeature {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-8);
+    font-size: var(--text-body-md-size);
+    line-height: 20px;
+    color: var(--text-primary);
+}
+
+.signupTierFeature svg {
+    flex-shrink: 0;
+    margin-top: 2px;
+    color: var(--primary-500);
+}
+
+.signupTierFeatureStrong {
+    font-weight: var(--font-weight-semibold);
+}
+
+/* Title's letter-by-letter swap between team and individual (SwappingText). */
+.swappingText {
+    position: relative;
+    display: inline-block;
+    white-space: pre;
+}
+
+.swappingLetters {
+    display: inline-flex;
+}
+
+.swappingSlot {
+    position: relative;
+    display: inline-block;
+}
+
+.swappingSlot,
+.swappingOut,
+.swappingIn {
+    animation-duration: 200ms;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    animation-delay: calc(var(--swap-order) * 40ms);
+    animation-fill-mode: both;
+}
+
+/* `backwards`: once done, the slot goes back to its letter's natural width. */
+.swappingSlot {
+    animation-name: swappingWidth;
+    animation-fill-mode: backwards;
+}
+
+.swappingSlot--removed {
+    animation-fill-mode: both;
+}
+
+.swappingOut {
+    position: absolute;
+    top: 0;
+    left: 0;
+    animation-name: swappingOut;
+}
+
+.swappingIn {
+    display: inline-block;
+    animation-name: swappingIn;
+}
+
+@keyframes swappingWidth {
+    from { width: var(--swap-from); }
+    to { width: var(--swap-to); }
+}
+
+@keyframes swappingOut {
+    to {
+        opacity: 0;
+        filter: blur(2px);
+        transform: translateY(-0.5em);
+    }
+}
+
+@keyframes swappingIn {
+    from {
+        opacity: 0;
+        filter: blur(2px);
+        transform: translateY(0.5em);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .swappingSlot,
+    .swappingIn {
+        animation: none;
+    }
+
+    .swappingOut {
+        display: none;
+    }
+}
+
+/* Stacked in one column: the popular plan leads, then Core and Elite. */
+@media (max-width: 899px) {
+    .signupTierCard--popular {
+        order: -1;
+    }
+}
+
+@media (min-width: 900px) {
+    .signupPlanCards--tiers {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 767px) {
+    /* Always on its own line, so the title keeps its height while the text swaps. */
+    .signupPlanTitleEnd {
+        display: block;
+    }
+
+    .signupTierCard {
+        gap: var(--space-20);
+        padding: var(--space-24);
+    }
+}
+
 /* Canceled notice (Stripe cancel_url) */
 .signupPlanNotice {
     display: flex;

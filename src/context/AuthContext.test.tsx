@@ -252,24 +252,20 @@ test.each([
   ['throws', () => Promise.reject(new Error('lock timeout'))],
 ])('a sign-out that %s still ends the session on this device', async (_name, signOut) => {
   storeSession()
-  localStorage.setItem('sayso-offer-token', 'offer')
   vi.mocked(supabase.auth.signOut).mockImplementation(signOut as never)
   await clickSignOut()
   expect(state()).toEqual({ signedIn: false, signedOutByUser: true })
   expect(storedSession()).toEqual([null, null])
-  expect(localStorage.getItem('sayso-offer-token')).toBeNull()
   expect(supabase.auth.signOut).toHaveBeenLastCalledWith({ scope: 'local' })
 })
 
-test('a sign-out that cannot clear storage rejects, keeps the session and the offer, and clears the flag', async () => {
-  localStorage.setItem('sayso-offer-token', 'offer')
+test('a sign-out that cannot clear storage rejects, keeps the session, and clears the flag', async () => {
   vi.mocked(supabase.auth.signOut).mockResolvedValue({ error: new Error('offline') } as never)
   breakSessionStorage()
   let rejected = false
   await act(async () => { await lastAuth().handleSignOut().catch(() => { rejected = true }) })
   expect(rejected).toBe(true)
   expect(state()).toEqual({ signedIn: true, signedOutByUser: false })
-  expect(localStorage.getItem('sayso-offer-token')).toBe('offer')
 })
 
 test('a second sign-out joins the one in flight', async () => {

@@ -28,15 +28,21 @@ function PlanCardSkeleton() {
     );
 }
 
-export default function SignupPlanSkeleton() {
+interface Props {
+    /** Core / Pro / Elite layout: three cards. */
+    isTiers?: boolean;
+}
+
+export default function SignupPlanSkeleton({ isTiers = false }: Props) {
     return (
         <div className="signupPlan" role="status" aria-label="Loading plans">
             <div className="signupPlanToolbar">
                 <div className="skeleton signupPlanSkeletonToggle" />
             </div>
-            <div className="signupPlanCards">
+            <div className={isTiers ? 'signupPlanCards signupPlanCards--tiers' : 'signupPlanCards'}>
                 <PlanCardSkeleton />
                 <PlanCardSkeleton />
+                {isTiers && <PlanCardSkeleton />}
             </div>
         </div>
     );

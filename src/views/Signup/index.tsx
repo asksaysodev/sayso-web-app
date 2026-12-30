@@ -6,7 +6,6 @@ import { LoaderCircle, Mail } from 'lucide-react';
 import AuthLayout from '@/components/layouts/AuthLayout';
 import { SignupProgress } from '@/components/auth/SignupProgress';
 import { INVITATION_CLAIMED_MESSAGE } from '@/utils/signupErrors';
-import { getOfferToken } from '@/utils/offerToken';
 import { subscriptionPlansQuery } from '@/views/Subscription/services/getSubscriptionPlans';
 import useSignupForm from './hooks/useSignupForm';
 import PersonalDetailsForm from './components/PersonalDetailsForm';
@@ -34,7 +33,7 @@ const Signup = () => {
     const queryClient = useQueryClient();
     useEffect(() => {
         if (isInvite) return;
-        void queryClient.prefetchQuery(subscriptionPlansQuery(getOfferToken()));
+        void queryClient.prefetchQuery(subscriptionPlansQuery);
         // Also warm the lazy route chunk, so the optimistic jump to the plans is instant.
         void import('@/views/SignupPlan');
     }, [isInvite, queryClient]);
