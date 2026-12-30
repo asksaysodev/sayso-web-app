@@ -101,6 +101,19 @@
 .plan-card__status-dot--info { background-color: var(--info-text); }
 .plan-card__status-dot--error { background-color: var(--error-icon); }
 
+.plan-card__price {
+    margin: 0;
+    font-size: var(--text-h3-size);
+    line-height: var(--text-h3-line);
+    font-weight: var(--font-weight-semibold);
+    color: var(--text-primary);
+    white-space: nowrap;
+}
+
+.plan-card__annual-switch {
+    margin-left: auto;
+}
+
 .plan-card__meta {
     margin: 0;
     font-size: var(--text-body-lg-size);
