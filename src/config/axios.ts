@@ -8,6 +8,8 @@ declare module 'axios' {
 	interface AxiosRequestConfig {
 		/** Opts out of automatic retries, for non-idempotent requests such as uploads. */
 		skipRetry?: boolean;
+		/** Fails on the first timeout, for requests with a long timeout. Other errors still retry. */
+		skipTimeoutRetry?: boolean;
 	}
 }
 
@@ -184,7 +186,7 @@ apiClient.interceptors.response.use(
 		const isRetryableError =
 			error.code === 'ERR_NETWORK' ||
 			error.code === 'ERR_EMPTY_RESPONSE' ||
-			(error.code === 'ECONNABORTED' && !suspendedTabTimeout);
+			(error.code === 'ECONNABORTED' && !suspendedTabTimeout && !originalRequest?.skipTimeoutRetry);
 
 		if (
 			isRetryableError &&

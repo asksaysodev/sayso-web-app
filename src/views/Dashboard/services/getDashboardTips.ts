@@ -6,6 +6,7 @@ export default async function getDashboardTips(params: DashboardRequestParams): 
         params,
         // New tips are generated inside this request and take about 16 s (SAYSO-965).
         timeout: 60_000,
+        skipTimeoutRetry: true,
     });
     return response.data;
 }

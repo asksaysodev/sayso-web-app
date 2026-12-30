@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { AxiosError, AxiosHeaders } from 'axios'
 import shouldRetryQuery from './shouldRetryQuery'
+import { markSuspendedTabTimeout } from './suspendedTabTimeout'
 
 const httpError = (status: number) =>
   new AxiosError('request failed', 'ERR_BAD_RESPONSE', undefined, undefined, {
@@ -20,5 +21,17 @@ describe('shouldRetryQuery', () => {
       expect(shouldRetryQuery(2, error)).toBe(true)
       expect(shouldRetryQuery(3, error)).toBe(false)
     }
+  })
+
+  test('skipTimeoutRetry: a real timeout is final, a suspended tab or a network drop is not', () => {
+    const failed = (code: string, skipTimeoutRetry = true) =>
+      new AxiosError('failed', code, { headers: new AxiosHeaders(), skipTimeoutRetry })
+    expect(shouldRetryQuery(0, failed('ECONNABORTED'))).toBe(false)
+    expect(shouldRetryQuery(0, failed('ECONNABORTED', false))).toBe(true)
+    expect(shouldRetryQuery(0, failed('ERR_NETWORK'))).toBe(true)
+
+    const suspended = failed('ECONNABORTED')
+    markSuspendedTabTimeout(suspended)
+    expect(shouldRetryQuery(0, suspended)).toBe(true)
   })
 })
