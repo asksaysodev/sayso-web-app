@@ -9,6 +9,7 @@ import './styles/tokens.css';
 import './styles/Skeleton.css';
 import * as Sentry from "@sentry/react";
 import { sentryConfig } from '@/config/sentry';
+import { createPreloadErrorHandler } from '@/utils/preloadErrorHandler';
 
 Sentry.init(sentryConfig);
 
@@ -16,24 +17,19 @@ Sentry.init(sentryConfig);
 // sessionStorage flag prevents an infinite loop if the new build is also broken;
 // cleared on successful load so future deploys can recover too.
 //
-// preventDefault() must only be called on the reload path. Vite's preload helper
+// preventDefault() must only be called when a reload is coming. Vite's preload helper
 // swallows the error when the event is cancelled, which makes the dynamic import
-// *resolve with undefined* rather than reject — React.lazy then reads `.default`
-// off undefined and crashes the tree (SAYSO-APP-9W). On the non-reload path we let
-// Vite rethrow so the lazy promise rejects and Suspense/error boundaries handle it.
-window.addEventListener('vite:preloadError', (event) => {
-  if (!sessionStorage.getItem('vite_reload')) {
-    sessionStorage.setItem('vite_reload', '1');
-    event.preventDefault();
-    window.location.reload();
-    return;
-  }
-  // Reload already tried and the chunk still failed — the deploy is genuinely
-  // broken, so surface it as a handled error alongside the rethrow.
-  Sentry.captureException((event as Event & { payload?: unknown }).payload ?? event, {
-    tags: { source: 'vite-preload-error' },
-  });
-});
+// *resolve with undefined* rather than reject (SAYSO-APP-9W, see lazyView). On the
+// report path we let Vite rethrow so Suspense/error boundaries handle it.
+// Events fired after this page started its reload are not reported (SAYSO-APP-E8).
+window.addEventListener(
+  'vite:preloadError',
+  createPreloadErrorHandler({
+    storage: sessionStorage,
+    reload: () => window.location.reload(),
+    report: (error) => Sentry.captureException(error, { tags: { source: 'vite-preload-error' } }),
+  }),
+);
 window.addEventListener('load', () => sessionStorage.removeItem('vite_reload'));
 
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
