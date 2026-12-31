@@ -83,15 +83,21 @@
 /* Plans replacing the skeleton: the card shells stay put and their content fades and rises in,
    one card after the other. The toggle, banner and skip button only fade. */
 .signupPlan--reveal {
-    --reveal-delay: 0ms;
+    --reveal-start: 0ms;
+    --reveal-delay: var(--reveal-start);
+}
+
+/* No skeleton before: the page transition (AuthLayout) fades the card shells in first. */
+.signupPlan--revealWithPage {
+    --reveal-start: 180ms;
 }
 
 .signupPlan--reveal .signupPlanCards > :nth-child(2) {
-    --reveal-delay: 80ms;
+    --reveal-delay: calc(var(--reveal-start) + 80ms);
 }
 
 .signupPlan--reveal .signupPlanCards > :nth-child(3) {
-    --reveal-delay: 160ms;
+    --reveal-delay: calc(var(--reveal-start) + 160ms);
 }
 
 .signupPlan--reveal > .signupPlanToolbar,

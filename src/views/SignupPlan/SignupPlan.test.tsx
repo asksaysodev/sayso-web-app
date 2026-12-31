@@ -8,6 +8,7 @@ import apiClient from '@/config/axios'
 import { useAuth } from '@/context/AuthContext'
 import useHasSubscription from '@/hooks/useHasSubscription'
 import type { PricingPlan } from '@/views/Subscription/types'
+import { useOptimisticSignupStore } from '@/store/optimisticSignupStore'
 import SignupPlan from './index'
 
 const checkout = vi.hoisted(() => vi.fn())
@@ -52,14 +53,16 @@ const tiers = (discount = 0) => [
 
 const Search = () => <p data-testid="search">{useLocation().search}</p>
 
-const renderPage = async (plans: PricingPlan[], { referral = false, subscribed = false, accountReady = true, url = '/signup/plan' } = {}) => {
+const renderPage = async (plans: PricingPlan[], { referral = false, subscribed = false, accountReady = true, url = '/signup/plan', cached = false } = {}) => {
   vi.mocked(apiClient.get).mockResolvedValue({ data: plans })
   vi.mocked(useHasSubscription).mockReturnValue(subscribed)
   vi.mocked(useAuth).mockReturnValue({
     globalUser: accountReady ? { id: '1', has_referral_discount: referral } : null, attributionPending: false,
   } as unknown as ReturnType<typeof useAuth>)
+  const queryClient = new QueryClient()
+  if (cached) queryClient.setQueryData(['subscription-plans'], plans)
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[url]}><SignupPlan /><Search /></MemoryRouter>
     </QueryClientProvider>,
   )
@@ -72,6 +75,7 @@ const features = (name: string) => card(name).getAllByRole('listitem').map((item
 beforeEach(() => {
   vi.clearAllMocks()
   sessionStorage.clear()
+  useOptimisticSignupStore.getState().reset()
   // jsdom has no matchMedia; the toggles ask it for reduced motion.
   vi.stubGlobal('matchMedia', () => ({ matches: true }))
 })
@@ -102,6 +106,19 @@ test('while the plans load, the heading and the three cards are already in place
   expect(screen.queryAllByRole('article')).toHaveLength(0)
   await rendered
   screen.getByRole('heading', { name: 'Select the plan for you' })
+})
+
+test('plans animate in after the skeleton, and straight from sign-up even when already loaded', async () => {
+  const isAnimated = () => !!screen.getAllByRole('article')[0].closest('.signupPlan--reveal')
+  await renderPage(tiers())
+  expect(isAnimated()).toBe(true)
+  cleanup()
+  await renderPage(tiers(), { cached: true })
+  expect(isAnimated()).toBe(false)
+  cleanup()
+  useOptimisticSignupStore.setState({ status: 'pending' })
+  await renderPage(tiers(), { cached: true, accountReady: false })
+  expect(isAnimated()).toBe(true)
 })
 
 test('back from a canceled checkout, a team buyer still sees the team plans', async () => {

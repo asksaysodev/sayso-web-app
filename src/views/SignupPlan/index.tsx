@@ -142,7 +142,8 @@ export default function SignupPlan() {
     // it resolves, so there's no gap between the two conditions.
     const isReferredSignupPending = optimisticSignupStatus === 'pending' && hasReferralCookie();
     const showLoader = isLoadingSubscriptionPlans || attributionPending || isReferredSignupPending;
-    // Plans that replace the skeleton animate in; already cached ones are just there with the page.
+    // The plans animate in when they replace the skeleton, and also when they come straight from the
+    // sign-up form already cached: then just behind the page transition that brings in the cards.
     const [hasShownLoader, setHasShownLoader] = useState(showLoader);
     if (showLoader && !hasShownLoader) setHasShownLoader(true);
 
@@ -242,7 +243,13 @@ export default function SignupPlan() {
             {showLoader ? (
                 <SignupPlanSkeleton isTiers={isTierLayout} />
             ) : (
-                <div className={clsx('signupPlan', hasShownLoader && 'signupPlan--reveal')}>
+                <div
+                    className={clsx(
+                        'signupPlan',
+                        (hasShownLoader || arrivedFromSignup) && 'signupPlan--reveal',
+                        !hasShownLoader && arrivedFromSignup && 'signupPlan--revealWithPage',
+                    )}
+                >
                     <div ref={toolbarRef} className={clsx('signupPlanToolbar', isToolbarStuck && 'signupPlanToolbar--stuck')}>
                         <SegmentedControl
                             aria-label="Billing interval"
