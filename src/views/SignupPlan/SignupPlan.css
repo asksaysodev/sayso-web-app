@@ -10,8 +10,13 @@
 }
 
 /* Loading skeleton (SignupPlanSkeleton): blocks sized to the loaded content they stand in for. */
+/* A step darker than the shared skeleton, which all but disappears on the cards' background. */
+.signupPlan .skeleton {
+    background-image: linear-gradient(90deg, var(--neutral-200) 0%, var(--neutral-100) 50%, var(--neutral-200) 100%);
+}
+
 .signupPlanSkeletonToggle {
-    width: 212px;
+    width: 189px;
     height: 44px;
     border-radius: var(--radius-12);
 }
@@ -37,7 +42,7 @@
 
 .signupPlanSkeletonPriceSub {
     width: 110px;
-    height: 20px;
+    height: 21px;
 }
 
 .signupPlanSkeletonChip {
@@ -54,6 +59,88 @@
     width: 150px;
     height: 22px;
     margin: var(--space-4) 0;
+}
+
+.signupPlanSkeletonDescription {
+    width: 60%;
+    height: 20px;
+}
+
+.signupPlanSkeletonFeature {
+    width: 85%;
+    height: 20px;
+}
+
+.signupPlanSkeletonFeature:nth-child(even) {
+    width: 70%;
+}
+
+/* Holds the skip button's place, so the footer doesn't move. */
+.signupPlanSkeletonSkip {
+    height: 44px;
+}
+
+/* Plans replacing the skeleton: the card shells stay put and their content fades and rises in,
+   one card after the other. The toggle, banner and skip button only fade. */
+.signupPlan--reveal {
+    --reveal-start: 0ms;
+    --reveal-delay: var(--reveal-start);
+}
+
+/* No skeleton before: the page transition (AuthLayout) fades the card shells in first. */
+.signupPlan--revealWithPage {
+    --reveal-start: 180ms;
+}
+
+.signupPlan--reveal .signupPlanCards > :nth-child(2) {
+    --reveal-delay: calc(var(--reveal-start) + 80ms);
+}
+
+.signupPlan--reveal .signupPlanCards > :nth-child(3) {
+    --reveal-delay: calc(var(--reveal-start) + 160ms);
+}
+
+.signupPlan--reveal > .signupPlanToolbar,
+.signupPlan--reveal > .signupPlanSpecial,
+.signupPlan--reveal > .skipButton--ghost,
+.signupPlan--reveal .signupPlanBadge,
+.signupPlan--reveal .signupTierPopular,
+.signupPlan--reveal .signupPlanCardContent {
+    animation: signupPlanFadeIn 400ms ease-out var(--reveal-delay) backwards;
+}
+
+/* Not on the header or heading: a transform there would re-anchor its absolutely placed badge. */
+.signupPlan--reveal .signupTierHeading > .signupPlanCardName,
+.signupPlan--reveal .signupTierDescription,
+.signupPlan--reveal .signupTierCard .signupPlanPriceBlock,
+.signupPlan--reveal .signupTierCard .signupPlanCta,
+.signupPlan--reveal .signupTierFeatures {
+    animation: signupPlanRiseIn 500ms cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay) backwards;
+}
+
+.signupPlan--reveal .signupTierCard--popular {
+    animation: signupPlanBorderIn 400ms ease-out var(--reveal-delay) backwards;
+}
+
+@keyframes signupPlanFadeIn {
+    from { opacity: 0; }
+}
+
+@keyframes signupPlanRiseIn {
+    from {
+        opacity: 0;
+        translate: 0 10px;
+    }
+}
+
+@keyframes signupPlanBorderIn {
+    from { border-color: transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    @keyframes signupPlanRiseIn {
+        from { opacity: 0; }
+    }
 }
 
 .signupPlanToolbar {
@@ -816,6 +903,10 @@
         max-width: 480px;
     }
 
+    .signupPlanSkeletonPrice {
+        height: 40px;
+    }
+
     .signupPlanCard {
         padding: var(--space-24);
     }
@@ -1005,7 +1096,8 @@
 
 /* Stacked in one column: the popular plan leads, then Core and Elite. */
 @media (max-width: 899px) {
-    .signupTierCard--popular {
+    .signupTierCard--popular,
+    .signupPlanSkeletonCard--popular {
         order: -1;
     }
 }

@@ -107,7 +107,9 @@ export default function SignupPlan() {
     const isTiers = tierPlans.length > 0;
     const [accountType, setAccountType] = useAccountType();
     const visibleTiers = tierPlans.filter((plan) => plan.accountType === accountType);
-    const heading = isTiers ? TIER_HEADINGS[accountType] : null;
+    // While the plans load, the heading and skeleton already look as they will once they arrive.
+    const isTierLayout = isTiers || isLoadingSubscriptionPlans;
+    const heading = isTierLayout ? TIER_HEADINGS[accountType] : null;
 
     // Until the user picks an interval, default to yearly billing (the legacy catalog keeps
     // monthly). Set during render, not in an effect, so the toggle mounts already on the default
@@ -140,6 +142,10 @@ export default function SignupPlan() {
     // it resolves, so there's no gap between the two conditions.
     const isReferredSignupPending = optimisticSignupStatus === 'pending' && hasReferralCookie();
     const showLoader = isLoadingSubscriptionPlans || attributionPending || isReferredSignupPending;
+    // The plans animate in when they replace the skeleton, and also when they come straight from the
+    // sign-up form already cached: then just behind the page transition that brings in the cards.
+    const [hasShownLoader, setHasShownLoader] = useState(showLoader);
+    if (showLoader && !hasShownLoader) setHasShownLoader(true);
 
     // The toolbar is sticky on mobile; flag when it's pinned so it only gets a background then.
     // Pinned at top: 0 means it crosses the 1px-inset top edge and stops being fully visible.
@@ -235,9 +241,15 @@ export default function SignupPlan() {
                 </div>
             )}
             {showLoader ? (
-                <SignupPlanSkeleton isTiers={isTiers} />
+                <SignupPlanSkeleton isTiers={isTierLayout} />
             ) : (
-                <div className="signupPlan">
+                <div
+                    className={clsx(
+                        'signupPlan',
+                        (hasShownLoader || arrivedFromSignup) && 'signupPlan--reveal',
+                        !hasShownLoader && arrivedFromSignup && 'signupPlan--revealWithPage',
+                    )}
+                >
                     <div ref={toolbarRef} className={clsx('signupPlanToolbar', isToolbarStuck && 'signupPlanToolbar--stuck')}>
                         <SegmentedControl
                             aria-label="Billing interval"
