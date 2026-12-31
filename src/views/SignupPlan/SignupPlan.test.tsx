@@ -53,11 +53,11 @@ const tiers = (discount = 0) => [
 
 const Search = () => <p data-testid="search">{useLocation().search}</p>
 
-const renderPage = async (plans: PricingPlan[], { referral = false, subscribed = false, accountReady = true, url = '/signup/plan', cached = false } = {}) => {
+const renderPage = async (plans: PricingPlan[], { referral = false, subscribed = false, accountReady = true, url = '/signup/plan', cached = false, accountType = 'individual' } = {}) => {
   vi.mocked(apiClient.get).mockResolvedValue({ data: plans })
   vi.mocked(useHasSubscription).mockReturnValue(subscribed)
   vi.mocked(useAuth).mockReturnValue({
-    globalUser: accountReady ? { id: '1', has_referral_discount: referral } : null, attributionPending: false,
+    globalUser: accountReady ? { id: '1', account_type: accountType, has_referral_discount: referral } : null, attributionPending: false,
   } as unknown as ReturnType<typeof useAuth>)
   const queryClient = new QueryClient()
   if (cached) queryClient.setQueryData(['subscription-plans'], plans)
@@ -95,6 +95,14 @@ test('opens on individual, yearly, with a link to the team plans and back', asyn
   card('Core').getByText('$2,388 billed yearly')
 
   fireEvent.click(screen.getByRole('button', { name: 'See individual plans' }))
+  screen.getByRole('heading', { name: 'Select the plan for you' })
+})
+
+test('a team account without a subscription opens on the team plans', async () => {
+  await renderPage(tiers(), { accountType: 'team' })
+  screen.getByRole('heading', { name: 'Select the plan for your team' })
+  cleanup()
+  await renderPage(tiers(), { accountType: 'team', url: INDIVIDUAL })
   screen.getByRole('heading', { name: 'Select the plan for you' })
 })
 
