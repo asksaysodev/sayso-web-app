@@ -4,12 +4,12 @@ import { type AccountType, getAccountTypeChoice, saveAccountTypeChoice, toAccoun
 
 /**
  * Which plans the pricing page shows: `?type=` in the URL, else this tab's last choice (App saves
- * a link's `?type=` there from any page, so it survives sign-up), else team.
+ * a link's `?type=` there from any page, so it survives sign-up), else individual.
  */
 export default function useAccountType(): [AccountType, (accountType: AccountType) => void] {
     const [searchParams, setSearchParams] = useSearchParams();
     const [accountType, setAccountType] = useState<AccountType>(
-        () => toAccountType(searchParams.get('type')) ?? getAccountTypeChoice() ?? 'team',
+        () => toAccountType(searchParams.get('type')) ?? getAccountTypeChoice() ?? 'individual',
     );
 
     const changeAccountType = (next: AccountType) => {

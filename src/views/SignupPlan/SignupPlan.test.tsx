@@ -27,6 +27,7 @@ vi.mock('@/components/layouts/AuthLayout', () => ({
 }))
 
 const INDIVIDUAL = '/signup/plan?type=individual'
+const TEAM = '/signup/plan?type=team'
 
 const FEATURES:Record<string, string[]> = {
   Core: ['cue', 'playbooks'],
@@ -79,27 +80,37 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-test('opens on team, yearly, with a link to the individual plans and back', async () => {
+test('opens on individual, yearly, with a link to the team plans and back', async () => {
   await renderPage(tiers())
-  screen.getByRole('heading', { name: 'Select the plan for your team' })
-  card('Core').getByText('$199')
-  card('Core').getByText('$2,388 billed yearly')
-
-  fireEvent.click(screen.getByRole('button', { name: 'See individual plans' }))
   screen.getByRole('heading', { name: 'Select the plan for you' })
+  card('Core').getByText('$39')
   card('Core').getByText('$468 billed yearly')
 
   fireEvent.click(screen.getByRole('button', { name: 'See team plans' }))
   screen.getByRole('heading', { name: 'Select the plan for your team' })
+  card('Core').getByText('$2,388 billed yearly')
+
+  fireEvent.click(screen.getByRole('button', { name: 'See individual plans' }))
+  screen.getByRole('heading', { name: 'Select the plan for you' })
 })
 
-test('back from a canceled checkout, an individual still sees the individual plans', async () => {
+test('while the plans load, the heading and the three cards are already in place', async () => {
+  const rendered = renderPage(tiers())
+  screen.getByRole('heading', { name: 'Select the plan for you' })
+  screen.getByRole('button', { name: 'See team plans' })
+  expect(screen.getByRole('status', { name: 'Loading plans' }).querySelectorAll('.signupTierCard')).toHaveLength(3)
+  expect(screen.queryAllByRole('article')).toHaveLength(0)
+  await rendered
+  screen.getByRole('heading', { name: 'Select the plan for you' })
+})
+
+test('back from a canceled checkout, a team buyer still sees the team plans', async () => {
   await renderPage(tiers())
-  fireEvent.click(screen.getByRole('button', { name: 'See individual plans' }))
+  fireEvent.click(screen.getByRole('button', { name: 'See team plans' }))
   cleanup()
   await renderPage(tiers(), { url: '/signup/plan?canceled=true' })
   screen.getByText('Payment canceled. You can pick a plan again.')
-  screen.getByRole('heading', { name: 'Select the plan for you' })
+  screen.getByRole('heading', { name: 'Select the plan for your team' })
 })
 
 test('?type= picks the plans, over the remembered choice; anything else is ignored', async () => {
@@ -109,6 +120,10 @@ test('?type= picks the plans, over the remembered choice; anything else is ignor
   cleanup()
   await renderPage(tiers(), { url: '/signup/plan?type=other' })
   screen.getByRole('heading', { name: 'Select the plan for your team' })
+  cleanup()
+  sessionStorage.clear()
+  await renderPage(tiers(), { url: '/signup/plan?type=other' })
+  screen.getByRole('heading', { name: 'Select the plan for you' })
 })
 
 test('individual, yearly: monthly equivalent, yearly total and features', async () => {
@@ -125,8 +140,8 @@ test('individual, yearly: monthly equivalent, yearly total and features', async 
 
 test('every button opens checkout with the price of the selected type, plan and interval', async () => {
   await renderPage(tiers())
-  for (const accountType of ['team', 'individual']) {
-    if (accountType === 'individual') fireEvent.click(screen.getByRole('button', { name: 'See individual plans' }))
+  for (const accountType of ['individual', 'team']) {
+    if (accountType === 'team') fireEvent.click(screen.getByRole('button', { name: 'See team plans' }))
     for (const [tab, interval] of [[/Monthly/, 'month'], [/Annually/, 'year']] as const) {
       fireEvent.click(screen.getByRole('tab', { name: tab }))
       for (const name of ['Core', 'Pro', 'Elite']) {
@@ -139,7 +154,7 @@ test('every button opens checkout with the price of the selected type, plan and 
 })
 
 test('team, monthly', async () => {
-  await renderPage(tiers())
+  await renderPage(tiers(), { url: TEAM })
   fireEvent.click(screen.getByRole('tab', { name: 'Monthly' }))
   card('Elite').getByText('$579')
   card('Elite').getByText('Billed monthly')
@@ -165,7 +180,7 @@ test('switching drops the link\'s ?type=, so a reload keeps the new choice', asy
 })
 
 test('a plan picked before the account is ready can\'t be swapped off the screen', async () => {
-  await renderPage(tiers(), { accountReady: false })
+  await renderPage(tiers(), { accountReady: false, url: TEAM })
   fireEvent.click(card('Pro').getByRole('button'))
   fireEvent.click(screen.getByRole('button', { name: 'See individual plans' }))
   fireEvent.click(screen.getByRole('tab', { name: 'Monthly' }))
